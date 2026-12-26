@@ -254,12 +254,48 @@
 
     let is3D = false;
     map.on('load', () => {
+      try {
+        const style = map.getStyle();
+        const vectorSource = Object.keys(style.sources).find(
+          key => style.sources[key].type === 'vector'
+        );
+        if (vectorSource) {
+          const layers = style.layers;
+          let labelLayerId;
+          for (let i = 0; i < layers.length; i++) {
+            if (layers[i].type === 'symbol' && layers[i].layout && layers[i].layout['text-field']) {
+              labelLayerId = layers[i].id;
+              break;
+            }
+          }
+          map.addLayer(
+            {
+              id: '3d-buildings',
+              source: vectorSource,
+              'source-layer': 'building',
+              type: 'fill-extrusion',
+              minzoom: 14,
+              layout: { visibility: 'none' },
+              paint: {
+                'fill-extrusion-color': '#DCDAD3',
+                'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 10],
+                'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0],
+                'fill-extrusion-opacity': 0.92
+              }
+            },
+            labelLayerId
+          );
+        }
+      } catch (e) {}
       geolocate.trigger();
     });
 
     function toggle3D() {
       is3D = !is3D;
       document.getElementById('btn3d').classList.toggle('active-tool', is3D);
+      if (map.getLayer('3d-buildings')) {
+        map.setLayoutProperty('3d-buildings', 'visibility', is3D ? 'visible' : 'none');
+      }
       map.easeTo({
         pitch: is3D ? 60 : 0,
         bearing: is3D ? -15 : 0,
@@ -316,7 +352,6 @@
 
     async function fetchSuggestions(query, input, sugBox) {
       try {
-        // Bias results near user's current location or map center
         const center = userCoords || map.getCenter();
         const lon = center.lon !== undefined ? center.lon : center.lng;
         const lat = center.lat;
@@ -377,7 +412,6 @@
       });
     }
 
-    // Start with Stop 1 (with GPS button) and Stop 2
     addStop('', true);
     addStop('', false);
 
@@ -402,7 +436,6 @@
       const lon = center.lon !== undefined ? center.lon : center.lng;
       const lat = center.lat;
 
-      // Try Photon first (great for POI names like "USS Nautilus"), fallback to Nominatim
       const pRes = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1&lat=${lat}&lon=${lon}`);
       const pData = await pRes.json();
       if (pData.features && pData.features.length > 0) {
@@ -434,7 +467,6 @@
         return;
       }
 
-      // Hide any open dropdowns
       document.querySelectorAll('.suggestions').forEach(s => s.classList.remove('show'));
 
       tripSummary.style.display = 'block';
@@ -565,23 +597,4 @@
       const p = getPos(e);
       lastX = p.x; lastY = p.y;
       drawGraphite(lastX, lastY, lastX, lastY);
-    }, { passive: false });
-
-    canvas.addEventListener('touchmove', (e) => {
-      if (!isDrawing || !isDrawMode) return;
-      if (e.touches.length > 1) {
-        isDrawing = false;
-        return;
-      }
-      e.preventDefault();
-      const p = getPos(e);
-      drawGraphite(lastX, lastY, p.x, p.y);
-      lastX = p.x; lastY = p.y;
-    }, { passive: false });
-
-    window.addEventListener('touchend', (e) => {
-      if (e.touches.length === 0) isDrawing = false;
-    });
-  </script>
-</body>
-</html>
+    }, { passive: fa
