@@ -59,13 +59,13 @@
       justify-content: center;
       pointer-events: none;
       filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
-      transform-origin: center center;
-      transition: transform 0.18s linear;
     }
     .nav-chevron-svg {
       width: 30px;
       height: 30px;
       overflow: visible;
+      transform-origin: center center;
+      transition: transform 0.14s linear;
     }
     .nav-chevron-path {
       fill: #8E352D;
@@ -216,11 +216,13 @@
     #routePanel {
       position: fixed; top: 68px; left: 14px; right: 14px; max-width: 390px;
       background: #EFEBE2; color: #2E2924;
-      border: 1px solid #2E2924; outline: 1px solid #2E2924; outline-offset: -4px;
-      padding: 16px; z-index: 12; display: none; max-height: 75vh; overflow-y: auto;
-      box-shadow: 2px 3px 8px rgba(46,41,36,0.18);
+      border: 1px solid #2E2924;
+      outline: none;
+      border-radius: 2px;
+      padding: 14px; z-index: 12; display: none; max-height: 75vh; overflow-y: auto;
+      box-shadow: 2px 3px 10px rgba(46,41,36,0.16);
     }
-    body.night #routePanel { background: #1B1815; color: #E4DDD2; border-color: #E4DDD2; outline-color: #E4DDD2; }
+    body.night #routePanel { background: #1B1815; color: #E4DDD2; border-color: #E4DDD2; box-shadow: none; }
     #routePanel.open { display: block; }
 
     #routePanel.sheet-mode {
@@ -245,58 +247,98 @@
 
     .panel-title {
       font-family: "Cinzel", Georgia, serif; font-size: 13px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 1.8px; margin-bottom: 10px;
-      padding-bottom: 6px; border-bottom: 1px solid rgba(46,41,36,0.35);
+      text-transform: uppercase; letter-spacing: 1.6px; margin-bottom: 12px;
+      padding-bottom: 8px; border-bottom: 1px solid rgba(46,41,36,0.18);
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    body.night .panel-title { border-bottom-color: rgba(228,221,210,0.2); }
+    .panel-title-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .poi-active-tag {
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      padding: 2px 6px;
+      background: rgba(142,53,45,0.12);
+      color: #8E352D;
+      border: 1px solid rgba(142,53,45,0.3);
+      white-space: nowrap;
+    }
+    body.night .poi-active-tag {
+      background: rgba(200,90,79,0.2);
+      color: #E59890;
+      border-color: rgba(229,152,144,0.35);
     }
     .panel-title-btns { display: flex; gap: 6px; align-items: center; }
     .voice-btn {
-      background: transparent; color: inherit; border: 1px solid currentColor;
+      background: transparent; color: inherit; border: 1px solid rgba(46,41,36,0.45);
       font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 700;
       padding: 3px 7px; cursor: pointer; letter-spacing: 0.6px;
     }
-    .voice-btn.on { background: #2E2924; color: #EFEBE2; }
-    body.night .voice-btn.on { background: #E4DDD2; color: #1B1815; }
+    body.night .voice-btn { border-color: rgba(228,221,210,0.45); }
+    .voice-btn.on { background: #2E2924; color: #EFEBE2; border-color: #2E2924; }
+    body.night .voice-btn.on { background: #E4DDD2; color: #1B1815; border-color: #E4DDD2; }
 
     .stop-wrapper { position: relative; margin-bottom: 8px; }
-    .stop-row { display: flex; gap: 6px; align-items: center; }
-    .stop-num { width: 20px; font-family: "Cinzel", Georgia, serif; font-weight: 700; font-size: 12px; text-align: center; }
+    .stop-row { display: flex; gap: 4px; align-items: center; }
+    .stop-num { width: 18px; font-family: "Cinzel", Georgia, serif; font-weight: 700; font-size: 11px; text-align: center; opacity: 0.75; }
     .stop-input, .fuel-input {
-      flex: 1; min-width: 0; padding: 7px 10px;
-      border: 1px solid #2E2924; background: #F7F4EE; color: #2E2924;
+      flex: 1; min-width: 0; padding: 8px 10px;
+      border: 1px solid rgba(46,41,36,0.45); background: #F7F4EE; color: #2E2924;
       font-family: "EB Garamond", Georgia, serif; font-size: 15px; border-radius: 0; outline: none;
     }
-    body.night .stop-input, body.night .fuel-input { border-color: #E4DDD2; background: #26221E; color: #E4DDD2; }
+    .stop-input:focus, .fuel-input:focus { border-color: #2E2924; }
+    body.night .stop-input, body.night .fuel-input { border-color: rgba(228,221,210,0.45); background: #26221E; color: #E4DDD2; }
+    body.night .stop-input:focus, body.night .fuel-input:focus { border-color: #E4DDD2; }
     .stop-mini-btn {
-      width: 32px; height: 32px; background: #EFEBE2; color: #2E2924; border: 1px solid #2E2924;
-      font-family: "EB Garamond", Georgia, serif; font-weight: 500; font-size: 15px;
-      cursor: pointer; border-radius: 0; flex-shrink: 0;
+      width: 28px; height: 32px; background: transparent; color: #2E2924; border: none;
+      font-family: "EB Garamond", Georgia, serif; font-weight: 500; font-size: 16px;
+      cursor: pointer; border-radius: 0; flex-shrink: 0; opacity: 0.7;
     }
-    .stop-mini-btn:active { background: #2E2924; color: #EFEBE2; }
+    body.night .stop-mini-btn { color: #E4DDD2; }
+    .stop-mini-btn:active { opacity: 1; background: rgba(46,41,36,0.1); }
 
-    .poi-bar { display: flex; gap: 5px; margin: 8px 0 4px; flex-wrap: wrap; }
+    .poi-bar { display: flex; gap: 5px; margin: 10px 0 6px; flex-wrap: wrap; }
     .poi-chip {
       flex: 1; min-width: 64px; padding: 5px 6px;
-      background: #F7F4EE; color: #2E2924; border: 1px solid #2E2924;
+      background: #F7F4EE; color: #2E2924; border: 1px solid rgba(46,41,36,0.45);
       font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 700;
-      cursor: pointer; text-transform: uppercase;
+      cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px;
     }
-    body.night .poi-chip { background: #26221E; color: #E4DDD2; border-color: #E4DDD2; }
-    .poi-list { display: none; flex-direction: column; gap: 5px; margin: 6px 0 8px; max-height: 190px; overflow-y: auto; }
+    .poi-chip:active { background: #2E2924; color: #EFEBE2; }
+    body.night .poi-chip { background: #26221E; color: #E4DDD2; border-color: rgba(228,221,210,0.45); }
+
+    .poi-list {
+      display: none; flex-direction: column; gap: 0; margin: 6px 0 8px;
+      max-height: 190px; overflow-y: auto;
+      border: 1px solid rgba(46,41,36,0.35); background: #F7F4EE;
+    }
+    body.night .poi-list { background: #26221E; border-color: rgba(228,221,210,0.35); }
     .poi-list.show { display: flex; }
     .poi-card {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      padding: 6px 8px; border: 1px solid rgba(46,41,36,0.35); background: #F7F4EE; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 8px 10px; border: none; border-bottom: 1px solid rgba(46,41,36,0.16);
+      background: transparent; cursor: pointer;
     }
+    .poi-card:last-child { border-bottom: none; }
     .poi-card.selected {
-      background: #2E2924;
-      color: #EFEBE2;
-      border-color: #2E2924;
+      box-shadow: inset 3px 0 0 #8E352D;
+      background: rgba(46,41,36,0.08);
+      color: inherit;
     }
-    body.night .poi-card { background: #26221E; border-color: rgba(228,221,210,0.35); }
-    body.night .poi-card.selected { background: #E4DDD2; color: #1B1815; }
-    .poi-name { font-size: 14px; font-weight: 600; }
-    .poi-dist { font-family: "Cinzel", Georgia, serif; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    body.night .poi-card { border-bottom-color: rgba(228,221,210,0.16); }
+    body.night .poi-card.selected { background: rgba(228,221,210,0.1); }
+    .poi-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .poi-idx-pill {
+      width: 20px; height: 20px; flex-shrink: 0;
+      border-radius: 50%; background: rgba(46,41,36,0.1); color: #2E2924;
+      font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .poi-card.selected .poi-idx-pill { background: #8E352D; color: #F4F0E8; }
+    body.night .poi-idx-pill { background: rgba(228,221,210,0.15); color: #E4DDD2; }
+    .poi-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .poi-dist { font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 700; white-space: nowrap; opacity: 0.72; }
 
     .fuel-row {
       display: flex; gap: 8px; margin: 12px 0 8px; align-items: center;
@@ -305,9 +347,9 @@
     .fuel-field { flex: 1; display: flex; flex-direction: column; gap: 4px; }
     .fuel-input { padding: 5px 8px; font-size: 14px; font-family: "EB Garamond", Georgia, serif; }
 
-    .suggestions { margin-left: 26px; border: 1px solid #2E2924; border-top: none; background: #EFEBE2; display: none; }
+    .suggestions { margin-left: 22px; border: 1px solid rgba(46,41,36,0.45); border-top: none; background: #EFEBE2; display: none; }
     .suggestions.show { display: block; }
-    .suggestion-item { padding: 7px 10px; font-size: 14px; color: #2E2924; border-bottom: 1px solid rgba(46,41,36,0.22); cursor: pointer; }
+    .suggestion-item { padding: 7px 10px; font-size: 14px; color: #2E2924; border-bottom: 1px solid rgba(46,41,36,0.16); cursor: pointer; }
     .suggestion-item:last-child { border-bottom: none; }
     .suggestion-item:active, .suggestion-item:hover { background: #2E2924; color: #EFEBE2; }
     .sug-main { font-weight: 600; }
@@ -315,42 +357,43 @@
 
     .history-section {
       margin-top: 12px; padding-top: 8px;
-      border-top: 1px solid rgba(46,41,36,0.28);
+      border-top: 1px solid rgba(46,41,36,0.18);
       display: none;
     }
-    body.night .history-section { border-top-color: rgba(228,221,210,0.28); }
+    body.night .history-section { border-top-color: rgba(228,221,210,0.2); }
     .history-header {
       display: flex; justify-content: space-between; align-items: center;
       font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 600;
-      letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px;
+      letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; opacity: 0.8;
     }
     .history-clear {
       font-family: "EB Garamond", Georgia, serif; font-size: 12px; font-style: italic;
       text-transform: none; letter-spacing: 0; cursor: pointer; text-decoration: underline;
     }
-    .history-list { display: flex; flex-direction: column; gap: 4px; }
+    .history-list { display: flex; flex-direction: column; gap: 0; }
     .history-item {
-      padding: 5px 8px; font-size: 14px;
-      border: 1px solid rgba(46,41,36,0.25);
+      padding: 6px 4px; font-size: 14px;
+      border: none; border-bottom: 1px solid rgba(46,41,36,0.14);
       cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    body.night .history-item { border-color: rgba(228,221,210,0.25); }
-    .history-item:active, .history-item:hover { background: #2E2924; color: #EFEBE2; }
-    body.night .history-item:active, body.night .history-item:hover { background: #E4DDD2; color: #1B1815; }
+    .history-item:last-child { border-bottom: none; }
+    body.night .history-item { border-bottom-color: rgba(228,221,210,0.16); }
+    .history-item:active, .history-item:hover { background: rgba(46,41,36,0.08); }
+    body.night .history-item:active, body.night .history-item:hover { background: rgba(228,221,210,0.1); }
 
     .panel-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
     .action-btn {
-      flex: 1; padding: 8px 10px; background: #EFEBE2; color: #2E2924; border: 1px solid #2E2924;
+      flex: 1; padding: 8px 10px; background: #EFEBE2; color: #2E2924; border: 1px solid rgba(46,41,36,0.65);
       font-family: "Cinzel", Georgia, serif; font-size: 11px; font-weight: 700; letter-spacing: 1px;
       cursor: pointer; border-radius: 0; text-transform: uppercase; text-align: center; text-decoration: none;
     }
-    .action-btn.primary { background: #2E2924; color: #EFEBE2; }
+    .action-btn.primary { background: #2E2924; color: #EFEBE2; border-color: #2E2924; }
     #tripSummary {
-      margin-top: 12px; padding-top: 8px; border-top: 1px solid #2E2924;
+      margin-top: 12px; padding-top: 8px; border-top: 1px solid rgba(46,41,36,0.25);
       font-size: 14px; font-style: italic; font-weight: 500; display: none;
       line-height: 1.45;
     }
-    body.night #tripSummary { border-top-color: #E4DDD2; }
+    body.night #tripSummary { border-top-color: rgba(228,221,210,0.25); }
     #gmapsLink { display: none; margin-top: 8px; width: 100%; box-sizing: border-box; }
     .hidden { display: none !important; }
     #err {
@@ -392,7 +435,10 @@
 
   <div id="routePanel">
     <div class="panel-title">
-      <span>Itinerary</span>
+      <div class="panel-title-left">
+        <span>Itinerary</span>
+        <span id="activePoiLabel" class="poi-active-tag hidden"></span>
+      </div>
       <div class="panel-title-btns">
         <button id="sheetToggleBtn" class="voice-btn hidden" onclick="toggleSheetMode()">Full</button>
         <button id="voiceBtn" class="voice-btn" onclick="toggleVoice()">Voice: Off</button>
@@ -458,7 +504,7 @@
         var raw = JSON.parse(localStorage.getItem(LAST_LOC_KEY) || 'null');
         if (raw && typeof raw.lon === 'number' && typeof raw.lat === 'number') return raw;
       } catch (e) {}
-      return { lon: -71.4373, lat: 41.7798 };
+      return { lon: -72.5987, lat: 41.2793 };
     }
     function saveLastCoords(lon, lat) {
       try { localStorage.setItem(LAST_LOC_KEY, JSON.stringify({ lon: lon, lat: lat })); } catch (e) {}
@@ -466,11 +512,13 @@
 
     var mapReady = false;
     var hasInitialFix = false;
+    var routeFitting = false;
     var userCoords = null;
     var currentHeading = null;
     var currentMph = 0;
     var activeRoute = null;
     var routeCoordsLine = null;
+    var routeStartsNearUser = true;
     var isFollowing = false;
 
     var routeSteps = [];
@@ -479,6 +527,7 @@
     var lastSpokenKey = '';
 
     var freeDotMarker = null;
+    var freeDotSvg = null;
     var fixedCenterDot = document.getElementById('fixedCenterDot');
     var etaBox = document.getElementById('etaBox');
 
@@ -494,17 +543,18 @@
       return svg;
     }
 
-    fixedCenterDot.appendChild(createChevronSvg());
+    var fixedCenterSvg = createChevronSvg();
+    fixedCenterDot.appendChild(fixedCenterSvg);
 
     function updateChevronRotation() {
       var bearing = mapReady ? map.getBearing() : 0;
       if (isFollowing) {
-        fixedCenterDot.style.transform = 'rotate(0deg)';
-      } else if (freeDotMarker) {
+        fixedCenterSvg.style.transform = 'rotate(0deg)';
+      } else if (freeDotSvg) {
         var deg = (currentHeading !== null && !isNaN(currentHeading) && currentMph >= 5)
           ? (currentHeading - bearing)
           : 0;
-        freeDotMarker.getElement().style.transform = 'rotate(' + deg + 'deg)';
+        freeDotSvg.style.transform = 'rotate(' + deg + 'deg)';
       }
     }
 
@@ -519,11 +569,18 @@
       }
     });
 
-    function setSheetMode(on) {
+    function setSheetMode(on, labelText) {
       var panel = document.getElementById('routePanel');
       var btn = document.getElementById('sheetToggleBtn');
+      var tag = document.getElementById('activePoiLabel');
       panel.classList.toggle('sheet-mode', on);
       btn.textContent = on ? 'Full' : 'Map';
+      if (labelText) {
+        tag.textContent = labelText;
+        tag.classList.remove('hidden');
+      } else if (!poiMarkers.length) {
+        tag.classList.add('hidden');
+      }
       if (poiMarkers.length) btn.classList.remove('hidden');
       else btn.classList.add('hidden');
     }
@@ -538,7 +595,7 @@
       poiMarkers = [];
       poiCards = [];
       selectedPoiIdx = -1;
-      setSheetMode(false);
+      setSheetMode(false, '');
     }
 
     function highlightPoi(idx) {
@@ -628,7 +685,12 @@
 
           var card = document.createElement('div');
           card.className = 'poi-card';
-          card.innerHTML = '<span class="poi-name">' + (idx + 1) + '. ' + poi.name + '</span><span class="poi-dist">' + poi.distMi.toFixed(1) + ' mi</span>';
+          card.innerHTML =
+            '<div class="poi-left">' +
+              '<span class="poi-idx-pill">' + (idx + 1) + '</span>' +
+              '<span class="poi-name">' + poi.name + '</span>' +
+            '</div>' +
+            '<span class="poi-dist">' + poi.distMi.toFixed(1) + ' mi</span>';
           card.onclick = function() {
             if (selectedPoiIdx === idx) {
               selectPoiOption(poi, inputEl);
@@ -641,7 +703,7 @@
           listEl.appendChild(card);
         });
 
-        setSheetMode(true);
+        setSheetMode(true, label);
         map.fitBounds(bounds, {
           padding: { top: 130, bottom: Math.round(window.innerHeight * 0.42), left: 45, right: 45 },
           pitch: 60,
@@ -668,7 +730,7 @@
     }
 
     function snapToRouteIfClose(lon, lat) {
-      if (!routeCoordsLine || routeCoordsLine.length < 2) return [lon, lat];
+      if (!routeStartsNearUser || !routeCoordsLine || routeCoordsLine.length < 2) return [lon, lat];
       var bestDist = Infinity;
       var bestPt = [lon, lat];
       for (var i = 0; i < routeCoordsLine.length - 1; i++) {
@@ -759,7 +821,7 @@
 
     function updateTurnBanner() {
       var banner = document.getElementById('turnBanner');
-      if (!routeSteps.length || !userCoords) {
+      if (!routeSteps.length || !userCoords || !routeStartsNearUser) {
         banner.classList.remove('active');
         return;
       }
@@ -934,7 +996,7 @@
       var html = formatDuration(activeRoute.durationSec) + ' (ETA ' + stdEta + ') · ' +
                  activeRoute.miles.toFixed(1) + ' mi · ~' + activeRoute.gallons + ' gal (' +
                  activeRoute.fuelStops + ' gas stop' + (activeRoute.fuelStops === 1 ? '' : 's') + ')';
-      if (currentMph >= 5) {
+      if (currentMph >= 5 && routeStartsNearUser) {
         var speedSec = (activeRoute.miles / currentMph) * 3600;
         liveEta = formatClockTime(speedSec);
         html += '<br>At ' + currentMph + ' MPH: ' + formatDuration(speedSec) + ' (ETA ' + liveEta + ')';
@@ -960,7 +1022,8 @@
       if (!freeDotMarker) {
         var dotEl = document.createElement('div');
         dotEl.className = 'nav-chevron-wrap';
-        dotEl.appendChild(createChevronSvg());
+        freeDotSvg = createChevronSvg();
+        dotEl.appendChild(freeDotSvg);
         freeDotMarker = new maplibregl.Marker({ element: dotEl, anchor: 'center' })
           .setLngLat(snapped)
           .addTo(map);
@@ -981,7 +1044,7 @@
         return;
       }
 
-      if (isFollowing) {
+      if (isFollowing && !routeFitting) {
         var opts = {
           center: snapped,
           pitch: 60,
@@ -1156,7 +1219,7 @@
     addStop('', true); addStop('', false); renderHistory();
 
     function clearRoute() {
-      activeRoute = null; routeCoordsLine = null; routeSteps = []; stepIndex = 0; lastSpokenKey = '';
+      activeRoute = null; routeCoordsLine = null; routeStartsNearUser = true; routeSteps = []; stepIndex = 0; lastSpokenKey = '';
       clearPoiMarkers();
       document.getElementById('poiList').classList.remove('show');
       etaBox.style.display = 'none';
@@ -1199,7 +1262,7 @@
       document.querySelectorAll('.suggestions').forEach(function(s) { s.classList.remove('show'); });
       clearPoiMarkers();
       document.getElementById('poiList').classList.remove('show');
-      activeRoute = null; routeCoordsLine = null; routeSteps = []; stepIndex = 0; lastSpokenKey = '';
+      activeRoute = null; routeCoordsLine = null; routeStartsNearUser = true; routeSteps = []; stepIndex = 0; lastSpokenKey = '';
       etaBox.style.display = 'none';
       document.getElementById('turnBanner').classList.remove('active');
       tripSummary.style.display = 'block'; tripSummary.textContent = 'Calculating...'; gmapsLink.style.display = 'none';
@@ -1221,18 +1284,26 @@
         var range = parseFloat(document.getElementById('rangeInput').value) || 250;
         var fuelStops = Math.max(0, Math.ceil(milesNum / range) - 1);
         routeCoordsLine = route.geometry.coordinates;
+        routeStartsNearUser = !userCoords || haversineMeters(userCoords.lon, userCoords.lat, coords[0].lon, coords[0].lat) <= 500;
+        if (!routeStartsNearUser && isFollowing) {
+          isFollowing = false;
+          document.getElementById('followBtn').classList.remove('active-tool');
+          syncDotMode();
+        }
         map.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry: route.geometry } });
         map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#8E352D', 'line-width': 3.5, 'line-dasharray': [2, 1.5] } });
         var bounds = new maplibregl.LngLatBounds();
         route.geometry.coordinates.forEach(function(c) { bounds.extend(c); });
+        routeFitting = true;
         map.fitBounds(bounds, { padding: 75, pitch: 60 });
+        map.once('moveend', function() { routeFitting = false; });
         activeRoute = { miles: milesNum, durationSec: route.duration, gallons: (milesNum / mpg).toFixed(1), fuelStops: fuelStops };
         routeSteps = parseRouteSteps(route.legs);
         stepIndex = 0;
         updateTripSummary();
         updateTurnBanner();
         gmapsLink.href = buildGoogleMapsUrl(coords); gmapsLink.style.display = 'block';
-      } catch (e) { tripSummary.textContent = e.message; }
+      } catch (e) { routeFitting = false; tripSummary.textContent = e.message; }
     }
 
     var canvas = document.getElementById('drawCanvas'), ctx = canvas.getContext('2d');
