@@ -75,7 +75,7 @@
       position: fixed; top: 68px; left: 14px; right: 14px; max-width: 390px;
       background: #EFE9DC; color: #26201A;
       border: 1px solid #26201A; outline: 1px solid #26201A; outline-offset: -4px;
-      padding: 16px; z-index: 10; display: none; max-height: 70vh; overflow-y: auto;
+      padding: 16px; z-index: 10; display: none; max-height: 75vh; overflow-y: auto;
     }
     body.night #routePanel { background: #1B1815; color: #E6DFD1; border-color: #E6DFD1; outline-color: #E6DFD1; }
     #routePanel.open { display: block; }
@@ -116,6 +116,31 @@
     .suggestion-item:active, .suggestion-item:hover { background: #26201A; color: #EFE9DC; }
     .sug-main { font-weight: 600; }
     .sug-sub { font-size: 12px; font-style: italic; opacity: 0.85; }
+
+    .history-section {
+      margin-top: 12px; padding-top: 8px;
+      border-top: 1px solid rgba(38,32,26,0.35);
+      display: none;
+    }
+    body.night .history-section { border-top-color: rgba(230,223,209,0.35); }
+    .history-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 600;
+      letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px;
+    }
+    .history-clear {
+      font-family: "EB Garamond", Georgia, serif; font-size: 12px; font-style: italic;
+      text-transform: none; letter-spacing: 0; cursor: pointer; text-decoration: underline;
+    }
+    .history-list { display: flex; flex-direction: column; gap: 4px; }
+    .history-item {
+      padding: 5px 8px; font-size: 14px;
+      border: 1px solid rgba(38,32,26,0.3);
+      cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    body.night .history-item { border-color: rgba(230,223,209,0.3); }
+    .history-item:active, .history-item:hover { background: #26201A; color: #EFE9DC; }
+    body.night .history-item:active, body.night .history-item:hover { background: #E6DFD1; color: #1B1815; }
 
     .panel-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
     .action-btn {
@@ -171,6 +196,14 @@
     </div>
     <div id="tripSummary"></div>
     <a id="gmapsLink" class="action-btn primary" target="_blank" rel="noopener">Open in Google Maps ↗</a>
+
+    <div id="historySection" class="history-section">
+      <div class="history-header">
+        <span>Recent Stops</span>
+        <span class="history-clear" onclick="clearHistory()">Clear</span>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </div>
   </div>
 
   <div class="draw-controls">
@@ -184,6 +217,7 @@
     <button id="btn3d" class="icon-btn" onclick="toggle3D()">3D</button>
     <button class="icon-btn" onclick="map.zoomIn()">+</button>
     <button class="icon-btn" onclick="map.zoomOut()">−</button>
+    <button id="followBtn" class="icon-btn" title="Follow Mode" onclick="toggleFollow()">➤</button>
     <button class="icon-btn" onclick="geolocate.trigger()">◎</button>
   </div>
 
@@ -198,8 +232,9 @@
     var mapReady = false;
     var userCoords = null;
     var currentMph = 0;
-    var activeRoute = null; // { miles, durationSec, gallons, fuelStops }
+    var activeRoute = null;
     var is3D = false;
+    var isFollowing = false;
 
     function toggleNight() {
       var isNight = document.body.classList.toggle('night');
@@ -233,12 +268,32 @@
       if (e && e.error && e.error.message) showErr('Map: ' + e.error.message);
     });
 
+    // Disable follow mode if user manually pans the map
+    map.on('dragstart', function() {
+      if (isFollowing) {
+        isFollowing = false;
+        document.getElementById('followBtn').classList.remove('active-tool');
+      }
+    });
+
     var geolocate = new maplibregl.GeolocateControl({
       positionOptions: { enableHighAccuracy: true },
       trackUserLocation: true,
       showUserHeading: true,
       showAccuracyCircle: true
     });
+
+    function toggleFollow() {
+      isFollowing = !isFollowing;
+      document.getElementById('followBtn').classList.toggle('active-tool', isFollowing);
+      if (isFollowing) {
+        if (userCoords) {
+          map.easeTo({ center: [userCoords.lon, userCoords.lat], duration: 500 });
+        } else {
+          geolocate.trigger();
+        }
+      }
+    }
 
     function bearingToCompass(deg) {
       if (deg === null || deg === undefined || isNaN(deg)) return '--';
@@ -281,6 +336,13 @@
       currentMph = pos.coords.speed && pos.coords.speed > 0 ? Math.round(pos.coords.speed * 2.23694) : 0;
       document.getElementById('speedBox').textContent = currentMph + ' MPH · ' + bearingToCompass(pos.coords.heading);
       if (activeRoute) updateTripSummary();
+      if (isFollowing) {
+        var opts = { center: [userCoords.lon, userCoords.lat], duration: 400 };
+        if (pos.coords.heading !== null && !isNaN(pos.coords.heading) && currentMph >= 5) {
+          opts.bearing = pos.coords.heading;
+        }
+        map.easeTo(opts);
+      }
     });
 
     map.addControl(geolocate);
@@ -322,6 +384,56 @@
       map.easeTo({ pitch: is3D ? 60 : 0, bearing: is3D ? -15 : 0, zoom: is3D && map.getZoom() < 15 ? 15.5 : map.getZoom(), duration: 600 });
     }
 
+    // --- Address History (localStorage) ---
+    var HISTORY_KEY = 'eink_map_history_v1';
+
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      } catch (e) { return []; }
+    }
+
+    function saveToHistory(label, lon, lat) {
+      if (!label || label === 'My Current Location') return;
+      var list = getHistory().filter(function(item) { return item.label !== label; });
+      list.unshift({ label: label, lon: lon, lat: lat });
+      if (list.length > 10) list = list.slice(0, 10);
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
+      renderHistory();
+    }
+
+    function clearHistory() {
+      try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+      renderHistory();
+    }
+
+    function renderHistory() {
+      var list = getHistory();
+      var sec = document.getElementById('historySection');
+      var container = document.getElementById('historyList');
+      container.innerHTML = '';
+      if (!list.length) { sec.style.display = 'none'; return; }
+      sec.style.display = 'block';
+      list.forEach(function(item) {
+        var div = document.createElement('div');
+        div.className = 'history-item';
+        div.textContent = item.label;
+        div.onclick = function() { fillStopFromHistory(item); };
+        container.appendChild(div);
+      });
+    }
+
+    function fillStopFromHistory(item) {
+      var inputs = Array.from(stopsContainer.querySelectorAll('.stop-input'));
+      var target = inputs.find(function(el) { return !el.value.trim(); }) || inputs[inputs.length - 1];
+      if (!target) return;
+      target.value = item.label;
+      if (item.lon !== undefined && item.lat !== undefined) {
+        target.dataset.lon = item.lon;
+        target.dataset.lat = item.lat;
+      }
+    }
+
     var routeMarkers = [];
     var stopsContainer = document.getElementById('stopsContainer');
     var tripSummary = document.getElementById('tripSummary');
@@ -331,6 +443,7 @@
       var panel = document.getElementById('routePanel');
       var isOpen = panel.classList.toggle('open');
       document.getElementById('routeToggleBtn').classList.toggle('active-tool', isOpen);
+      if (isOpen) renderHistory();
     }
 
     function addStop(value, showGpsBtn) {
@@ -373,7 +486,13 @@
           var item = document.createElement('div');
           item.className = 'suggestion-item';
           item.innerHTML = '<div class="sug-main">' + name + '</div>' + (sub ? '<div class="sug-sub">' + sub + '</div>' : '');
-          item.onclick = function() { input.value = fullLabel; input.dataset.lon = coords[0]; input.dataset.lat = coords[1]; sugBox.classList.remove('show'); };
+          item.onclick = function() {
+            input.value = fullLabel;
+            input.dataset.lon = coords[0];
+            input.dataset.lat = coords[1];
+            sugBox.classList.remove('show');
+            saveToHistory(fullLabel, coords[0], coords[1]);
+          };
           sugBox.appendChild(item);
         });
         sugBox.classList.add('show');
@@ -398,6 +517,7 @@
 
     addStop('', true);
     addStop('', false);
+    renderHistory();
 
     function clearRoute() {
       activeRoute = null;
@@ -409,12 +529,24 @@
     }
 
     async function resolveStop(input) {
-      if (input.dataset.lon && input.dataset.lat) return { lon: parseFloat(input.dataset.lon), lat: parseFloat(input.dataset.lat) };
+      if (input.dataset.lon && input.dataset.lat) {
+        var pt = { lon: parseFloat(input.dataset.lon), lat: parseFloat(input.dataset.lat) };
+        saveToHistory(input.value.trim(), pt.lon, pt.lat);
+        return pt;
+      }
       var q = input.value.trim(), c = userCoords || map.getCenter(), lon = c.lon !== undefined ? c.lon : c.lng;
       var pData = await (await fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(q) + '&limit=1&lat=' + c.lat + '&lon=' + lon)).json();
-      if (pData.features && pData.features.length) return { lon: pData.features[0].geometry.coordinates[0], lat: pData.features[0].geometry.coordinates[1] };
+      if (pData.features && pData.features.length) {
+        var pt2 = { lon: pData.features[0].geometry.coordinates[0], lat: pData.features[0].geometry.coordinates[1] };
+        saveToHistory(q, pt2.lon, pt2.lat);
+        return pt2;
+      }
       var nData = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q))).json();
-      if (nData && nData.length) return { lon: parseFloat(nData[0].lon), lat: parseFloat(nData[0].lat) };
+      if (nData && nData.length) {
+        var pt3 = { lon: parseFloat(nData[0].lon), lat: parseFloat(nData[0].lat) };
+        saveToHistory(q, pt3.lon, pt3.lat);
+        return pt3;
+      }
       throw new Error('Not found: ' + q);
     }
 
