@@ -71,13 +71,13 @@
     #routePanel {
       position: fixed;
       top: 76px; left: 16px; right: 16px;
-      max-width: 360px;
+      max-width: 380px;
       background: #F4F2EC;
       border: 2px solid #1A1A1A;
       padding: 12px;
       z-index: 10;
       display: none;
-      max-height: 60vh;
+      max-height: 65vh;
       overflow-y: auto;
     }
     #routePanel.open { display: block; }
@@ -86,14 +86,19 @@
       letter-spacing: 0.5px; margin-bottom: 10px; color: #1A1A1A;
       display: flex; justify-content: space-between; align-items: center;
     }
+    .stop-wrapper {
+      position: relative;
+      margin-bottom: 8px;
+    }
     .stop-row {
-      display: flex; gap: 6px; margin-bottom: 8px; align-items: center;
+      display: flex; gap: 6px; align-items: center;
     }
     .stop-num {
-      width: 22px; font-weight: 700; font-size: 13px; color: #1A1A1A; text-align: center;
+      width: 20px; font-weight: 700; font-size: 13px; color: #1A1A1A; text-align: center;
     }
     .stop-input {
       flex: 1;
+      min-width: 0;
       padding: 8px 10px;
       border: 2px solid #1A1A1A;
       background: #F4F2EC;
@@ -102,13 +107,42 @@
       border-radius: 0;
       outline: none;
     }
-    .stop-del {
+    .stop-mini-btn {
       width: 34px; height: 34px;
       background: #F4F2EC; color: #1A1A1A;
       border: 2px solid #1A1A1A;
       font-weight: 700; font-size: 14px;
       cursor: pointer; border-radius: 0;
+      flex-shrink: 0;
     }
+    .stop-mini-btn:active {
+      background: #1A1A1A; color: #F4F2EC;
+    }
+
+    /* Autocomplete Dropdown */
+    .suggestions {
+      margin-left: 26px;
+      border: 2px solid #1A1A1A;
+      border-top: none;
+      background: #F4F2EC;
+      display: none;
+    }
+    .suggestions.show { display: block; }
+    .suggestion-item {
+      padding: 8px 10px;
+      font-size: 13px;
+      color: #1A1A1A;
+      border-bottom: 1px solid #1A1A1A;
+      cursor: pointer;
+    }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:active, .suggestion-item:hover {
+      background: #1A1A1A;
+      color: #F4F2EC;
+    }
+    .sug-main { font-weight: 700; }
+    .sug-sub { font-size: 11px; opacity: 0.8; }
+
     .panel-actions {
       display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;
     }
@@ -157,7 +191,7 @@
   <div id="routePanel">
     <div class="panel-title">
       <span>Trip Stops</span>
-      <span style="font-size:11px;font-weight:400;">No live traffic</span>
+      <span style="font-size:11px;font-weight:400;">Standard Drive Time</span>
     </div>
     <div id="stopsContainer"></div>
     <div class="panel-actions">
@@ -191,6 +225,8 @@
     }
     window.onerror = (m) => showErr('JS Error: ' + m);
 
+    let userCoords = null;
+
     const map = new maplibregl.Map({
       container: 'map',
       style: 'https://tiles.openfreemap.org/styles/positron',
@@ -208,6 +244,10 @@
       trackUserLocation: true,
       showUserHeading: true,
       showAccuracyCircle: true
+    });
+
+    geolocate.on('geolocate', (pos) => {
+      userCoords = { lon: pos.coords.longitude, lat: pos.coords.latitude };
     });
 
     map.addControl(geolocate);
@@ -228,7 +268,7 @@
       });
     }
 
-    // --- Multi-Stop Address Search & Route Estimator ---
+    // --- Place Autocomplete & Multi-Stop Route Estimator ---
     let routeMarkers = [];
     const stopsContainer = document.getElementById('stopsContainer');
     const tripSummary = document.getElementById('tripSummary');
@@ -240,32 +280,106 @@
       btn.classList.toggle('active-tool', isOpen);
     }
 
-    function addStop(value = '') {
-      const row = document.createElement('div');
-      row.className = 'stop-row';
-      row.innerHTML = `
-        <div class="stop-num"></div>
-        <input class="stop-input" type="text" placeholder="Enter address or city, state" value="${value}" />
-        <button class="stop-del" title="Remove stop" onclick="removeStop(this)">×</button>
+    function addStop(value = '', showGpsBtn = false) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'stop-wrapper';
+      wrapper.innerHTML = `
+        <div class="stop-row">
+          <div class="stop-num"></div>
+          <input class="stop-input" type="text" placeholder="Place name or address..." value="${value}" autocomplete="off" />
+          ${showGpsBtn ? `<button class="stop-mini-btn" title="Use My GPS Location" onclick="useMyLocation(this)">◎</button>` : ''}
+          <button class="stop-mini-btn" title="Remove stop" onclick="removeStop(this)">×</button>
+        </div>
+        <div class="suggestions"></div>
       `;
-      stopsContainer.appendChild(row);
+
+      const input = wrapper.querySelector('.stop-input');
+      const sugBox = wrapper.querySelector('.suggestions');
+      let debounceTimer;
+
+      input.addEventListener('input', () => {
+        delete input.dataset.lon;
+        delete input.dataset.lat;
+        clearTimeout(debounceTimer);
+        const q = input.value.trim();
+        if (q.length < 3) {
+          sugBox.classList.remove('show');
+          sugBox.innerHTML = '';
+          return;
+        }
+        debounceTimer = setTimeout(() => fetchSuggestions(q, input, sugBox), 300);
+      });
+
+      stopsContainer.appendChild(wrapper);
       renumberStops();
+    }
+
+    async function fetchSuggestions(query, input, sugBox) {
+      try {
+        // Bias results near user's current location or map center
+        const center = userCoords || map.getCenter();
+        const lon = center.lon !== undefined ? center.lon : center.lng;
+        const lat = center.lat;
+        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=4&lat=${lat}&lon=${lon}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        sugBox.innerHTML = '';
+        if (!data.features || data.features.length === 0) {
+          sugBox.classList.remove('show');
+          return;
+        }
+
+        data.features.forEach(feat => {
+          const p = feat.properties;
+          const [fLon, fLat] = feat.geometry.coordinates;
+          const name = p.name || p.street || query;
+          const parts = [p.housenumber, p.street, p.city, p.state, p.postcode].filter(Boolean);
+          const sub = parts.join(', ');
+          const fullLabel = sub && sub !== name ? `${name}, ${sub}` : name;
+
+          const item = document.createElement('div');
+          item.className = 'suggestion-item';
+          item.innerHTML = `<div class="sug-main">${name}</div>${sub ? `<div class="sug-sub">${sub}</div>` : ''}`;
+          item.onclick = () => {
+            input.value = fullLabel;
+            input.dataset.lon = fLon;
+            input.dataset.lat = fLat;
+            sugBox.classList.remove('show');
+          };
+          sugBox.appendChild(item);
+        });
+        sugBox.classList.add('show');
+      } catch (e) {}
+    }
+
+    function useMyLocation(btn) {
+      const input = btn.parentElement.querySelector('.stop-input');
+      if (userCoords) {
+        input.value = 'My Current Location';
+        input.dataset.lon = userCoords.lon;
+        input.dataset.lat = userCoords.lat;
+      } else {
+        geolocate.trigger();
+        showErr('Grabbing GPS... tap ◎ again in a second');
+      }
     }
 
     function removeStop(btn) {
       if (stopsContainer.children.length <= 2) return;
-      btn.parentElement.remove();
+      btn.closest('.stop-wrapper').remove();
       renumberStops();
     }
 
     function renumberStops() {
-      Array.from(stopsContainer.children).forEach((row, idx) => {
-        row.querySelector('.stop-num').textContent = idx + 1;
+      Array.from(stopsContainer.children).forEach((wrap, idx) => {
+        wrap.querySelector('.stop-num').textContent = idx + 1;
       });
     }
 
-    addStop('');
-    addStop('');
+    // Start with Stop 1 (with GPS button) and Stop 2
+    addStop('', true);
+    addStop('', false);
 
     function clearRoute() {
       routeMarkers.forEach(m => m.remove());
@@ -275,16 +389,33 @@
       tripSummary.style.display = 'none';
       tripSummary.textContent = '';
       stopsContainer.innerHTML = '';
-      addStop('');
-      addStop('');
+      addStop('', true);
+      addStop('', false);
     }
 
-    async function geocodeAddress(query) {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (!data || data.length === 0) throw new Error(`Address not found: "${query}"`);
-      return { lon: parseFloat(data[0].lon), lat: parseFloat(data[0].lat), name: data[0].display_name };
+    async function resolveStop(input) {
+      if (input.dataset.lon && input.dataset.lat) {
+        return { lon: parseFloat(input.dataset.lon), lat: parseFloat(input.dataset.lat) };
+      }
+      const query = input.value.trim();
+      const center = userCoords || map.getCenter();
+      const lon = center.lon !== undefined ? center.lon : center.lng;
+      const lat = center.lat;
+
+      // Try Photon first (great for POI names like "USS Nautilus"), fallback to Nominatim
+      const pRes = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1&lat=${lat}&lon=${lon}`);
+      const pData = await pRes.json();
+      if (pData.features && pData.features.length > 0) {
+        const [fLon, fLat] = pData.features[0].geometry.coordinates;
+        return { lon: fLon, lat: fLat };
+      }
+
+      const nRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+      const nData = await nRes.json();
+      if (nData && nData.length > 0) {
+        return { lon: parseFloat(nData[0].lon), lat: parseFloat(nData[0].lat) };
+      }
+      throw new Error(`Not found: "${query}"`);
     }
 
     function formatDuration(seconds) {
@@ -296,13 +427,15 @@
 
     async function calculateRoute() {
       const inputs = Array.from(stopsContainer.querySelectorAll('.stop-input'))
-        .map(el => el.value.trim())
-        .filter(Boolean);
+        .filter(el => el.value.trim().length > 0);
 
       if (inputs.length === 0) {
-        showErr('Enter at least one address');
+        showErr('Enter at least one place or address');
         return;
       }
+
+      // Hide any open dropdowns
+      document.querySelectorAll('.suggestions').forEach(s => s.classList.remove('show'));
 
       tripSummary.style.display = 'block';
       tripSummary.textContent = 'Calculating...';
@@ -314,8 +447,8 @@
 
       try {
         const coords = [];
-        for (const addr of inputs) {
-          const pt = await geocodeAddress(addr);
+        for (const inp of inputs) {
+          const pt = await resolveStop(inp);
           coords.push(pt);
         }
 
