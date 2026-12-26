@@ -51,35 +51,41 @@
       display: none !important;
     }
 
+    .nav-chevron-wrap {
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
+      transform-origin: center center;
+      transition: transform 0.18s linear;
+    }
+    .nav-chevron-svg {
+      width: 30px;
+      height: 30px;
+      overflow: visible;
+    }
+    .nav-chevron-path {
+      fill: #8E352D;
+      stroke: #F4F0E8;
+      stroke-width: 2.2;
+      stroke-linejoin: miter;
+    }
+    body.night .nav-chevron-path {
+      fill: #C85A4F;
+      stroke: #1B1815;
+    }
+
     #fixedCenterDot {
       position: fixed;
       top: 72%; left: 50%;
-      width: 18px; height: 18px;
-      margin-left: -9px; margin-top: -9px;
-      border-radius: 50%;
-      background-color: #8E352D;
-      border: 2.5px solid #F4F0E8;
-      box-shadow: 0 0 0 1.5px #2E2924, 0 2px 6px rgba(0,0,0,0.3);
+      width: 34px; height: 34px;
+      margin-left: -17px; margin-top: -17px;
       z-index: 3;
       pointer-events: none;
       display: none;
-    }
-    body.night #fixedCenterDot {
-      border-color: #1B1815;
-      box-shadow: 0 0 0 1.5px #E4DDD2, 0 2px 6px rgba(0,0,0,0.5);
-    }
-
-    .smooth-gps-dot {
-      width: 18px; height: 18px;
-      border-radius: 50%;
-      background-color: #8E352D;
-      border: 2.5px solid #F4F0E8;
-      box-shadow: 0 0 0 1.5px #2E2924, 0 2px 6px rgba(0,0,0,0.3);
-      pointer-events: none;
-    }
-    body.night .smooth-gps-dot {
-      border-color: #1B1815;
-      box-shadow: 0 0 0 1.5px #E4DDD2, 0 2px 6px rgba(0,0,0,0.5);
     }
 
     .eink-pin {
@@ -357,7 +363,7 @@
 <body>
   <div id="map"></div>
   <div id="parchmentOverlay"></div>
-  <div id="fixedCenterDot"></div>
+  <div id="fixedCenterDot" class="nav-chevron-wrap"></div>
   <canvas id="drawCanvas"></canvas>
   <div id="err"></div>
 
@@ -448,8 +454,10 @@
 
     var mapReady = false;
     var userCoords = null;
+    var currentHeading = null;
     var currentMph = 0;
     var activeRoute = null;
+    var routeCoordsLine = null;
     var isFollowing = false;
 
     var routeSteps = [];
@@ -460,6 +468,32 @@
     var freeDotMarker = null;
     var fixedCenterDot = document.getElementById('fixedCenterDot');
     var etaBox = document.getElementById('etaBox');
+
+    function createChevronSvg() {
+      var svgNS = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('viewBox', '0 0 28 28');
+      svg.setAttribute('class', 'nav-chevron-svg');
+      var path = document.createElementNS(svgNS, 'path');
+      path.setAttribute('class', 'nav-chevron-path');
+      path.setAttribute('d', 'M14 2 L24.5 24.5 L14 19.2 L3.5 24.5 Z');
+      svg.appendChild(path);
+      return svg;
+    }
+
+    fixedCenterDot.appendChild(createChevronSvg());
+
+    function updateChevronRotation() {
+      var bearing = mapReady ? map.getBearing() : 0;
+      if (isFollowing) {
+        fixedCenterDot.style.transform = 'rotate(0deg)';
+      } else if (freeDotMarker) {
+        var deg = (currentHeading !== null && !isNaN(currentHeading) && currentMph >= 5)
+          ? (currentHeading - bearing)
+          : 0;
+        freeDotMarker.getElement().style.transform = 'rotate(' + deg + 'deg)';
+      }
+    }
 
     var poiMarkers = [];
     var poiCards = [];
@@ -611,12 +645,29 @@
 
     function syncDotMode() {
       if (isFollowing) {
-        fixedCenterDot.style.display = 'block';
+        fixedCenterDot.style.display = 'flex';
         if (freeDotMarker) freeDotMarker.getElement().style.display = 'none';
       } else {
         fixedCenterDot.style.display = 'none';
-        if (freeDotMarker) freeDotMarker.getElement().style.display = 'block';
+        if (freeDotMarker) freeDotMarker.getElement().style.display = 'flex';
       }
+      updateChevronRotation();
+    }
+
+    function snapToRouteIfClose(lon, lat) {
+      if (!routeCoordsLine || routeCoordsLine.length < 2) return [lon, lat];
+      var bestDist = Infinity;
+      var bestPt = [lon, lat];
+      for (var i = 0; i < routeCoordsLine.length - 1; i++) {
+        var a = routeCoordsLine[i], b = routeCoordsLine[i + 1];
+        var dx = b[0] - a[0], dy = b[1] - a[1];
+        var lenSq = dx * dx + dy * dy;
+        var t = lenSq > 0 ? Math.max(0, Math.min(1, ((lon - a[0]) * dx + (lat - a[1]) * dy) / lenSq)) : 0;
+        var px = a[0] + t * dx, py = a[1] + t * dy;
+        var d = haversineMeters(lon, lat, px, py);
+        if (d < bestDist) { bestDist = d; bestPt = [px, py]; }
+      }
+      return bestDist <= 35 ? bestPt : [lon, lat];
     }
 
     function toggleVoice() {
@@ -831,8 +882,10 @@
       document.getElementById('followBtn').classList.toggle('active-tool', isFollowing);
       syncDotMode();
       if (isFollowing) {
-        if (userCoords) map.easeTo({ center: [userCoords.lon, userCoords.lat], pitch: 60, padding: followPadding(), duration: 400 });
-        else geolocate.trigger();
+        if (userCoords) {
+          var snapped = snapToRouteIfClose(userCoords.lon, userCoords.lat);
+          map.easeTo({ center: snapped, pitch: 60, padding: followPadding(), duration: 400 });
+        } else geolocate.trigger();
       } else {
         map.easeTo({ pitch: 60, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 250 });
       }
@@ -881,25 +934,30 @@
     geolocate.on('geolocate', function(pos) {
       var lon = pos.coords.longitude, lat = pos.coords.latitude;
       userCoords = { lon: lon, lat: lat };
+      currentHeading = pos.coords.heading;
       currentMph = pos.coords.speed && pos.coords.speed > 0 ? Math.round(pos.coords.speed * 2.23694) : 0;
       document.getElementById('speedBox').textContent = currentMph + ' MPH · ' + bearingToCompass(pos.coords.heading);
       if (activeRoute) updateTripSummary();
       updateTurnBanner();
 
+      var snapped = snapToRouteIfClose(lon, lat);
+
       if (!freeDotMarker) {
         var dotEl = document.createElement('div');
-        dotEl.className = 'smooth-gps-dot';
+        dotEl.className = 'nav-chevron-wrap';
+        dotEl.appendChild(createChevronSvg());
         freeDotMarker = new maplibregl.Marker({ element: dotEl, anchor: 'center' })
-          .setLngLat([lon, lat])
+          .setLngLat(snapped)
           .addTo(map);
         syncDotMode();
       } else {
-        freeDotMarker.setLngLat([lon, lat]);
+        freeDotMarker.setLngLat(snapped);
+        updateChevronRotation();
       }
 
       if (isFollowing) {
         var opts = {
-          center: [lon, lat],
+          center: snapped,
           pitch: 60,
           padding: followPadding(),
           duration: 950,
@@ -1072,7 +1130,7 @@
     addStop('', true); addStop('', false); renderHistory();
 
     function clearRoute() {
-      activeRoute = null; routeSteps = []; stepIndex = 0; lastSpokenKey = '';
+      activeRoute = null; routeCoordsLine = null; routeSteps = []; stepIndex = 0; lastSpokenKey = '';
       clearPoiMarkers();
       document.getElementById('poiList').classList.remove('show');
       etaBox.style.display = 'none';
@@ -1115,7 +1173,7 @@
       document.querySelectorAll('.suggestions').forEach(function(s) { s.classList.remove('show'); });
       clearPoiMarkers();
       document.getElementById('poiList').classList.remove('show');
-      activeRoute = null; routeSteps = []; stepIndex = 0; lastSpokenKey = '';
+      activeRoute = null; routeCoordsLine = null; routeSteps = []; stepIndex = 0; lastSpokenKey = '';
       etaBox.style.display = 'none';
       document.getElementById('turnBanner').classList.remove('active');
       tripSummary.style.display = 'block'; tripSummary.textContent = 'Calculating...'; gmapsLink.style.display = 'none';
@@ -1136,6 +1194,7 @@
         var mpg = parseFloat(document.getElementById('mpgInput').value) || 13.4;
         var range = parseFloat(document.getElementById('rangeInput').value) || 250;
         var fuelStops = Math.max(0, Math.ceil(milesNum / range) - 1);
+        routeCoordsLine = route.geometry.coordinates;
         map.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry: route.geometry } });
         map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#8E352D', 'line-width': 3.5, 'line-dasharray': [2, 1.5] } });
         var bounds = new maplibregl.LngLatBounds();
@@ -1189,7 +1248,10 @@
         }
       }
     }
-    map.on('move', renderStrokes);
+    map.on('move', function() {
+      renderStrokes();
+      updateChevronRotation();
+    });
     function getTouchLngLat(e) { var rect = canvas.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return map.unproject([t.clientX - rect.left, t.clientY - rect.top]); }
     canvas.addEventListener('touchstart', function(e) {
       if (!isDrawMode || !mapReady) return;
