@@ -90,8 +90,15 @@
       display: flex; align-items: center; justify-content: center; border-radius: 50%;
     }
 
+    .poi-pin {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #8E352D; color: #F4F0E8; border: 1.5px solid #F4F0E8;
+      font-family: "Cinzel", Georgia, serif; font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+
     .top-left { position: fixed; left: 14px; top: 14px; display: flex; gap: 6px; z-index: 10; }
-    .top-right { position: fixed; right: 14px; top: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; z-index: 10; }
+    .top-right { position: fixed; right: 14px; top: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; z-index: 10; }
     .speed-box {
       background: #EFEBE2; color: #2E2924; border: 1px solid #2E2924;
       padding: 6px 12px; font-family: "Cinzel", Georgia, serif;
@@ -100,9 +107,18 @@
     }
     body.night .speed-box { background: #1B1815; color: #E4DDD2; border-color: #E4DDD2; box-shadow: none; }
 
+    .eta-box {
+      display: none;
+      background: #EFEBE2; color: #2E2924; border: 1px solid #2E2924;
+      padding: 2px 8px; font-family: "Cinzel", Georgia, serif;
+      font-size: 10px; font-weight: 600; letter-spacing: 0.9px; white-space: nowrap;
+      box-shadow: 1px 1px 0 rgba(46,41,36,0.22);
+    }
+    body.night .eta-box { background: #1B1815; color: #E4DDD2; border-color: #E4DDD2; box-shadow: none; }
+
     #turnBanner {
       position: fixed;
-      top: 70px;
+      top: 72px;
       left: 14px;
       right: 14px;
       max-width: 440px;
@@ -225,6 +241,24 @@
     }
     .stop-mini-btn:active { background: #2E2924; color: #EFEBE2; }
 
+    .poi-bar { display: flex; gap: 5px; margin: 8px 0 4px; flex-wrap: wrap; }
+    .poi-chip {
+      flex: 1; min-width: 64px; padding: 5px 6px;
+      background: #F7F4EE; color: #2E2924; border: 1px solid #2E2924;
+      font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 700;
+      cursor: pointer; text-transform: uppercase;
+    }
+    body.night .poi-chip { background: #26221E; color: #E4DDD2; border-color: #E4DDD2; }
+    .poi-list { display: none; flex-direction: column; gap: 5px; margin: 6px 0 8px; max-height: 190px; overflow-y: auto; }
+    .poi-list.show { display: flex; }
+    .poi-card {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 6px 8px; border: 1px solid rgba(46,41,36,0.35); background: #F7F4EE; cursor: pointer;
+    }
+    body.night .poi-card { background: #26221E; border-color: rgba(228,221,210,0.35); }
+    .poi-name { font-size: 14px; font-weight: 600; }
+    .poi-dist { font-family: "Cinzel", Georgia, serif; font-size: 11px; font-weight: 700; white-space: nowrap; }
+
     .fuel-row {
       display: flex; gap: 8px; margin: 12px 0 8px; align-items: center;
       font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 600; letter-spacing: 0.8px;
@@ -305,6 +339,7 @@
 
   <div class="top-right">
     <div id="speedBox" class="speed-box">0 MPH · --</div>
+    <div id="etaBox" class="eta-box">ETA --</div>
   </div>
 
   <div id="turnBanner">
@@ -322,6 +357,13 @@
       <button id="voiceBtn" class="voice-btn" onclick="toggleVoice()">Voice: Off</button>
     </div>
     <div id="stopsContainer"></div>
+    <div class="poi-bar">
+      <button type="button" class="poi-chip" onclick="searchNearbyPoi('fuel', 'Gas')">Gas</button>
+      <button type="button" class="poi-chip" onclick="searchNearbyPoi('cafe', 'Coffee')">Coffee</button>
+      <button type="button" class="poi-chip" onclick="searchNearbyPoi('food', 'Food')">Food</button>
+      <button type="button" class="poi-chip" onclick="searchNearbyPoi('hotel', 'Hotel')">Hotel</button>
+    </div>
+    <div id="poiList" class="poi-list"></div>
     <div class="fuel-row">
       <label class="fuel-field"><span>MPG</span><input id="mpgInput" class="fuel-input" type="number" step="0.1" value="13.4" /></label>
       <label class="fuel-field"><span>Tank Range (mi)</span><input id="rangeInput" class="fuel-input" type="number" step="5" value="250" /></label>
@@ -381,6 +423,109 @@
 
     var freeDotMarker = null;
     var fixedCenterDot = document.getElementById('fixedCenterDot');
+    var etaBox = document.getElementById('etaBox');
+
+    var poiMarkers = [];
+    var activeStopInput = null;
+
+    document.addEventListener('focusin', function(e) {
+      if (e.target && e.target.classList && e.target.classList.contains('stop-input')) {
+        activeStopInput = e.target;
+      }
+    });
+
+    function clearPoiMarkers() {
+      poiMarkers.forEach(function(m) { m.remove(); });
+      poiMarkers = [];
+    }
+
+    function detectCategoryQuery(q) {
+      var s = q.toLowerCase().trim();
+      if (/^(gas|gas station|fuel|diesel|station)$/.test(s)) return { category: 'fuel', label: 'Gas' };
+      if (/^(coffee|cafe|espresso)$/.test(s)) return { category: 'cafe', label: 'Coffee' };
+      if (/^(food|restaurant|eat|dinner|lunch|breakfast)$/.test(s)) return { category: 'food', label: 'Food' };
+      if (/^(hotel|motel|lodging|inn)$/.test(s)) return { category: 'hotel', label: 'Hotel' };
+      return null;
+    }
+
+    function selectPoiOption(poi, inputEl) {
+      var inputs = Array.from(stopsContainer.querySelectorAll('.stop-input'));
+      var target = inputEl || activeStopInput || inputs.find(function(el) { return !el.value.trim(); }) || inputs[inputs.length - 1];
+      if (!target) return;
+      target.value = poi.name;
+      target.dataset.lon = poi.lon;
+      target.dataset.lat = poi.lat;
+      saveToHistory(poi.name, poi.lon, poi.lat);
+      clearPoiMarkers();
+      document.getElementById('poiList').classList.remove('show');
+    }
+
+    async function searchNearbyPoi(category, label, inputEl) {
+      var listEl = document.getElementById('poiList');
+      var center = userCoords || map.getCenter();
+      var lon = center.lon !== undefined ? center.lon : center.lng;
+      var lat = center.lat;
+      var radiusMeters = 16093;
+
+      clearPoiMarkers();
+      listEl.classList.add('show');
+      listEl.innerHTML = '<div class="poi-card"><span class="poi-name">Searching ' + label + ' nearby...</span></div>';
+
+      var filter =
+        category === 'fuel' ? 'node["amenity"="fuel"](around:' + radiusMeters + ',' + lat + ',' + lon + ');way["amenity"="fuel"](around:' + radiusMeters + ',' + lat + ',' + lon + ');' :
+        category === 'cafe' ? 'node["amenity"="cafe"](around:' + radiusMeters + ',' + lat + ',' + lon + ');way["amenity"="cafe"](around:' + radiusMeters + ',' + lat + ',' + lon + ');' :
+        category === 'food' ? 'node["amenity"~"restaurant|fast_food"](around:' + radiusMeters + ',' + lat + ',' + lon + ');way["amenity"~"restaurant|fast_food"](around:' + radiusMeters + ',' + lat + ',' + lon + ');' :
+        'node["tourism"~"hotel|motel"](around:' + radiusMeters + ',' + lat + ',' + lon + ');way["tourism"~"hotel|motel"](around:' + radiusMeters + ',' + lat + ',' + lon + ');';
+
+      var query = '[out:json][timeout:12];(' + filter + ');out center 30;';
+
+      try {
+        var res = await fetch('https://overpass-api.de/api/interpreter', {
+          method: 'POST',
+          body: 'data=' + encodeURIComponent(query)
+        });
+        var data = await res.json();
+        var items = (data.elements || []).map(function(el) {
+          var pLon = el.lon !== undefined ? el.lon : (el.center && el.center.lon);
+          var pLat = el.lat !== undefined ? el.lat : (el.center && el.center.lat);
+          if (pLon === undefined || pLat === undefined) return null;
+          var tags = el.tags || {};
+          var name = tags.name || tags.brand || label;
+          var distMi = haversineMeters(lon, lat, pLon, pLat) / 1609.344;
+          return { name: name, lon: pLon, lat: pLat, distMi: distMi };
+        }).filter(Boolean);
+
+        items.sort(function(a, b) { return a.distMi - b.distMi; });
+        items = items.slice(0, 8);
+
+        if (!items.length) {
+          listEl.innerHTML = '<div class="poi-card"><span class="poi-name">No ' + label.toLowerCase() + ' found within 10 mi</span></div>';
+          return;
+        }
+
+        var bounds = new maplibregl.LngLatBounds([[lon, lat], [lon, lat]]);
+        listEl.innerHTML = '';
+
+        items.forEach(function(poi, idx) {
+          bounds.extend([poi.lon, poi.lat]);
+          var pin = document.createElement('div');
+          pin.className = 'poi-pin';
+          pin.textContent = idx + 1;
+          pin.onclick = function() { selectPoiOption(poi, inputEl); };
+          poiMarkers.push(new maplibregl.Marker({ element: pin }).setLngLat([poi.lon, poi.lat]).addTo(map));
+
+          var card = document.createElement('div');
+          card.className = 'poi-card';
+          card.innerHTML = '<span class="poi-name">' + (idx + 1) + '. ' + poi.name + '</span><span class="poi-dist">' + poi.distMi.toFixed(1) + ' mi</span>';
+          card.onclick = function() { selectPoiOption(poi, inputEl); };
+          listEl.appendChild(card);
+        });
+
+        map.fitBounds(bounds, { padding: 80, pitch: 60, maxZoom: 14 });
+      } catch (e) {
+        listEl.innerHTML = '<div class="poi-card"><span class="poi-name">POI lookup failed—try again</span></div>';
+      }
+    }
 
     function followPadding() {
       return { top: Math.round(window.innerHeight * 0.44), bottom: 0, left: 0, right: 0 };
@@ -635,17 +780,24 @@
     }
 
     function updateTripSummary() {
-      if (!activeRoute) return;
+      if (!activeRoute) {
+        etaBox.style.display = 'none';
+        return;
+      }
       var stdEta = formatClockTime(activeRoute.durationSec);
+      var liveEta = stdEta;
       var html = formatDuration(activeRoute.durationSec) + ' (ETA ' + stdEta + ') · ' +
                  activeRoute.miles.toFixed(1) + ' mi · ~' + activeRoute.gallons + ' gal (' +
                  activeRoute.fuelStops + ' gas stop' + (activeRoute.fuelStops === 1 ? '' : 's') + ')';
       if (currentMph >= 5) {
         var speedSec = (activeRoute.miles / currentMph) * 3600;
-        html += '<br>At ' + currentMph + ' MPH: ' + formatDuration(speedSec) + ' (ETA ' + formatClockTime(speedSec) + ')';
+        liveEta = formatClockTime(speedSec);
+        html += '<br>At ' + currentMph + ' MPH: ' + formatDuration(speedSec) + ' (ETA ' + liveEta + ')';
       }
       tripSummary.innerHTML = html;
       tripSummary.style.display = 'block';
+      etaBox.textContent = 'ETA ' + liveEta;
+      etaBox.style.display = 'block';
     }
 
     geolocate.on('geolocate', function(pos) {
@@ -780,6 +932,7 @@
       var panel = document.getElementById('routePanel');
       var isOpen = panel.classList.toggle('open');
       document.getElementById('routeToggleBtn').classList.toggle('active-tool', isOpen);
+      if (!isOpen) clearPoiMarkers();
       if (isOpen) renderHistory();
     }
 
@@ -788,7 +941,7 @@
       wrapper.innerHTML =
         '<div class="stop-row">' +
           '<div class="stop-num"></div>' +
-          '<input class="stop-input" type="text" placeholder="Place name or address..." value="' + (value || '') + '" autocomplete="off" />' +
+          '<input class="stop-input" type="text" placeholder="Place, address, gas, coffee, food, hotel..." value="' + (value || '') + '" autocomplete="off" />' +
           (showGpsBtn ? '<button class="stop-mini-btn" onclick="useMyLocation(this)">◎</button>' : '') +
           '<button class="stop-mini-btn" onclick="removeStop(this)">×</button>' +
         '</div><div class="suggestions"></div>';
@@ -803,6 +956,12 @@
     }
 
     async function fetchSuggestions(query, input, sugBox) {
+      var cat = detectCategoryQuery(query);
+      if (cat) {
+        sugBox.classList.remove('show');
+        searchNearbyPoi(cat.category, cat.label, input);
+        return;
+      }
       try {
         var center = userCoords || map.getCenter(), lon = center.lon !== undefined ? center.lon : center.lng;
         var data = await (await fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(query) + '&limit=4&lat=' + center.lat + '&lon=' + lon)).json();
@@ -836,6 +995,9 @@
 
     function clearRoute() {
       activeRoute = null; routeSteps = []; stepIndex = 0; lastSpokenKey = '';
+      clearPoiMarkers();
+      document.getElementById('poiList').classList.remove('show');
+      etaBox.style.display = 'none';
       document.getElementById('turnBanner').classList.remove('active');
       routeMarkers.forEach(function(m) { m.remove(); }); routeMarkers = [];
       if (map.getLayer('route-line')) map.removeLayer('route-line');
@@ -873,7 +1035,10 @@
       var inputs = Array.from(stopsContainer.querySelectorAll('.stop-input')).filter(function(el) { return el.value.trim().length > 0; });
       if (!inputs.length) return;
       document.querySelectorAll('.suggestions').forEach(function(s) { s.classList.remove('show'); });
+      clearPoiMarkers();
+      document.getElementById('poiList').classList.remove('show');
       activeRoute = null; routeSteps = []; stepIndex = 0; lastSpokenKey = '';
+      etaBox.style.display = 'none';
       document.getElementById('turnBanner').classList.remove('active');
       tripSummary.style.display = 'block'; tripSummary.textContent = 'Calculating...'; gmapsLink.style.display = 'none';
       routeMarkers.forEach(function(m) { m.remove(); }); routeMarkers = [];
