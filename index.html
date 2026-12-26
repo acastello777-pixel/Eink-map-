@@ -15,16 +15,16 @@
       background: #F4F0E8; color: #2E2924;
       font-family: "EB Garamond", Georgia, "Times New Roman", serif;
     }
-    body.night { background: #1B1815; color: #E4DDD2; }
+    body.night { background: #14110E; color: #E8DEC8; }
 
     #map {
       position: absolute;
       top: 0; left: 0; right: 0; bottom: 0;
       width: 100%; height: 100%;
-      filter: sepia(14%) saturate(0.55) contrast(1.0) brightness(1.02);
+      filter: sepia(18%) saturate(0.65) contrast(1.02) brightness(1.01);
     }
     body.night #map {
-      filter: grayscale(100%) invert(90%) sepia(14%) contrast(1.12) brightness(0.95);
+      filter: grayscale(100%) invert(92%) sepia(38%) hue-rotate(-14deg) saturate(1.45) contrast(1.18) brightness(0.86);
     }
 
     #parchmentOverlay {
@@ -35,7 +35,7 @@
       background: radial-gradient(circle at center, rgba(244,240,232,0) 75%, rgba(60,50,40,0.06) 100%);
     }
     body.night #parchmentOverlay {
-      background: radial-gradient(circle at center, rgba(0,0,0,0) 58%, rgba(0,0,0,0.42) 100%);
+      background: radial-gradient(circle at center, rgba(214,148,58,0.03) 45%, rgba(12,9,7,0.62) 100%);
     }
 
     #drawCanvas {
@@ -61,7 +61,7 @@
       filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
     }
     body.night .nav-chevron-wrap {
-      filter: drop-shadow(0 0 2px rgba(27,24,21,0.95)) drop-shadow(0 2px 5px rgba(0,0,0,0.7));
+      filter: drop-shadow(0 0 4px rgba(242,174,66,0.55)) drop-shadow(0 2px 6px rgba(0,0,0,0.85));
     }
     .nav-chevron-svg {
       width: 30px;
@@ -77,8 +77,8 @@
       stroke-linejoin: miter;
     }
     body.night .nav-chevron-path {
-      fill: #F2B84B;
-      stroke: #1B1815;
+      fill: #E9A63B;
+      stroke: #18130F;
     }
 
     #fixedCenterDot {
@@ -100,9 +100,9 @@
       box-shadow: 0 1px 4px rgba(0,0,0,0.45);
     }
     body.night .eink-pin {
-      background: #F2B84B;
-      color: #1B1815;
-      border-color: #1B1815;
+      background: #D99432;
+      color: #16110D;
+      border-color: #16110D;
     }
 
     .poi-pin {
@@ -126,7 +126,7 @@
       font-size: 12px; font-weight: 600; letter-spacing: 1.2px; white-space: nowrap;
       box-shadow: 1px 1px 0 rgba(46,41,36,0.22);
     }
-    body.night .speed-box { background: #1B1815; color: #E4DDD2; border-color: #E4DDD2; box-shadow: none; }
+    body.night .speed-box { background: #1E1813; color: #E8DEC8; border-color: #A87A3E; box-shadow: none; }
 
     .eta-box {
       display: none;
@@ -135,7 +135,7 @@
       font-size: 10px; font-weight: 600; letter-spacing: 0.9px; white-space: nowrap;
       box-shadow: 1px 1px 0 rgba(46,41,36,0.22);
     }
-    body.night .eta-box { background: #1B1815; color: #F2B84B; border-color: #F2B84B; box-shadow: none; }
+    body.night .eta-box { background: #261D14; color: #E9A63B; border-color: #B67D35; box-shadow: none; }
 
     .sun-box {
       background: rgba(239,235,226,0.92); color: #2E2924; border: 1px solid rgba(46,41,36,0.45);
@@ -143,7 +143,7 @@
       font-size: 9px; font-weight: 600; letter-spacing: 0.7px; white-space: nowrap;
     }
     body.night .sun-box {
-      background: rgba(27,24,21,0.92); color: #D8D0C5; border-color: rgba(228,221,210,0.35);
+      background: rgba(26,20,15,0.92); color: #C9A97E; border-color: rgba(168,122,62,0.45);
     }
 
     #turnBanner {
@@ -166,10 +166,10 @@
       box-shadow: 2px 2px 0 rgba(46,41,36,0.2);
     }
     body.night #turnBanner {
-      background: #1B1815;
-      color: #E4DDD2;
-      border-color: #E4DDD2;
-      outline-color: #E4DDD2;
+      background: #1A140F;
+      color: #E8DEC8;
+      border-color: #A87A3E;
+      outline-color: #6B4D27;
       box-shadow: none;
     }
     #turnBanner.active { display: flex; }
@@ -182,7 +182,7 @@
       flex-shrink: 0;
       color: #8E352D;
     }
-    body.night .turn-arrow { color: #F2B84B; }
+    body.night .turn-arrow { color: #E9A63B; }
     .turn-meta { min-width: 0; flex: 1; }
     .turn-dist {
       font-family: "Cinzel", Georgia, serif;
@@ -219,8 +219,8 @@
       box-shadow: 1px 1px 0 rgba(46,41,36,0.2);
     }
     button.icon-btn:active, button.icon-btn.active-tool { background: #2E2924; color: #EFEBE2; }
-    body.night button.icon-btn { background: #1B1815; color: #E4DDD2; border-color: #E4DDD2; box-shadow: none; }
-    body.night button.icon-btn:active, body.night button.icon-btn.active-tool { background: #E4DDD2; color: #1B1815; }
+    body.night button.icon-btn { background: #1B1510; color: #DFD2BA; border-color: #8A6434; box-shadow: none; }
+    body.night button.icon-btn.active-tool { background: #3B2B18; color: #F2B857; border-color: #E9A63B; }
     .btn-tag {
       position: absolute;
       bottom: 2px;
@@ -240,7 +240,7 @@
       padding: 14px; z-index: 12; display: none; max-height: 75vh; overflow-y: auto;
       box-shadow: 2px 3px 10px rgba(46,41,36,0.16);
     }
-    body.night #routePanel { background: #1B1815; color: #E4DDD2; border-color: #E4DDD2; box-shadow: none; }
+    body.night #routePanel { background: #191410; color: #E8DEC8; border-color: #9A6E38; box-shadow: none; }
     #routePanel.open { display: block; }
 
     #routePanel.sheet-mode {
@@ -269,7 +269,7 @@
       padding-bottom: 8px; border-bottom: 1px solid rgba(46,41,36,0.18);
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
     }
-    body.night .panel-title { border-bottom-color: rgba(228,221,210,0.2); }
+    body.night .panel-title { border-bottom-color: rgba(182,125,53,0.3); }
     .panel-title-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .poi-active-tag {
       font-family: "Cinzel", Georgia, serif;
@@ -283,9 +283,9 @@
       white-space: nowrap;
     }
     body.night .poi-active-tag {
-      background: rgba(242,184,75,0.16);
-      color: #F2B84B;
-      border-color: rgba(242,184,75,0.4);
+      background: rgba(233,166,59,0.16);
+      color: #E9A63B;
+      border-color: rgba(233,166,59,0.45);
     }
     .panel-title-btns { display: flex; gap: 6px; align-items: center; }
     .voice-btn {
@@ -293,9 +293,9 @@
       font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 700;
       padding: 3px 7px; cursor: pointer; letter-spacing: 0.6px;
     }
-    body.night .voice-btn { border-color: rgba(228,221,210,0.45); }
+    body.night .voice-btn { border-color: rgba(182,125,53,0.5); }
     .voice-btn.on { background: #2E2924; color: #EFEBE2; border-color: #2E2924; }
-    body.night .voice-btn.on { background: #E4DDD2; color: #1B1815; border-color: #E4DDD2; }
+    body.night .voice-btn.on { background: #D99432; color: #16110D; border-color: #D99432; }
 
     .stop-wrapper { position: relative; margin-bottom: 8px; }
     .stop-row { display: flex; gap: 4px; align-items: center; }
@@ -306,14 +306,14 @@
       font-family: "EB Garamond", Georgia, serif; font-size: 15px; border-radius: 0; outline: none;
     }
     .stop-input:focus, .fuel-input:focus { border-color: #2E2924; }
-    body.night .stop-input, body.night .fuel-input { border-color: rgba(228,221,210,0.45); background: #26221E; color: #E4DDD2; }
-    body.night .stop-input:focus, body.night .fuel-input:focus { border-color: #E4DDD2; }
+    body.night .stop-input, body.night .fuel-input { border-color: rgba(182,125,53,0.45); background: #231C16; color: #E8DEC8; }
+    body.night .stop-input:focus, body.night .fuel-input:focus { border-color: #E9A63B; }
     .stop-mini-btn {
       width: 28px; height: 32px; background: transparent; color: #2E2924; border: none;
       font-family: "EB Garamond", Georgia, serif; font-weight: 500; font-size: 16px;
       cursor: pointer; border-radius: 0; flex-shrink: 0; opacity: 0.7;
     }
-    body.night .stop-mini-btn { color: #E4DDD2; }
+    body.night .stop-mini-btn { color: #D8C5A5; }
     .stop-mini-btn:active { opacity: 1; background: rgba(46,41,36,0.1); }
 
     .poi-bar { display: flex; gap: 5px; margin: 10px 0 6px; flex-wrap: wrap; }
@@ -324,14 +324,14 @@
       cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px;
     }
     .poi-chip:active { background: #2E2924; color: #EFEBE2; }
-    body.night .poi-chip { background: #26221E; color: #E4DDD2; border-color: rgba(228,221,210,0.45); }
+    body.night .poi-chip { background: #231C16; color: #E8DEC8; border-color: rgba(182,125,53,0.45); }
 
     .poi-list {
       display: none; flex-direction: column; gap: 0; margin: 6px 0 8px;
       max-height: 190px; overflow-y: auto;
       border: 1px solid rgba(46,41,36,0.35); background: #F7F4EE;
     }
-    body.night .poi-list { background: #26221E; border-color: rgba(228,221,210,0.35); }
+    body.night .poi-list { background: #231C16; border-color: rgba(182,125,53,0.35); }
     .poi-list.show { display: flex; }
     .poi-card {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -344,8 +344,8 @@
       background: rgba(46,41,36,0.08);
       color: inherit;
     }
-    body.night .poi-card { border-bottom-color: rgba(228,221,210,0.16); }
-    body.night .poi-card.selected { box-shadow: inset 3px 0 0 #F2B84B; background: rgba(242,184,75,0.12); }
+    body.night .poi-card { border-bottom-color: rgba(182,125,53,0.18); }
+    body.night .poi-card.selected { box-shadow: inset 3px 0 0 #E9A63B; background: rgba(233,166,59,0.14); }
     .poi-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .poi-idx-pill {
       width: 20px; height: 20px; flex-shrink: 0;
@@ -354,16 +354,16 @@
       display: flex; align-items: center; justify-content: center;
     }
     .poi-card.selected .poi-idx-pill { background: #8E352D; color: #F4F0E8; }
-    body.night .poi-idx-pill { background: rgba(228,221,210,0.15); color: #E4DDD2; }
-    body.night .poi-card.selected .poi-idx-pill { background: #F2B84B; color: #1B1815; }
+    body.night .poi-idx-pill { background: rgba(233,166,59,0.15); color: #E8DEC8; }
+    body.night .poi-card.selected .poi-idx-pill { background: #E9A63B; color: #16110D; }
     .poi-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .poi-dist { font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 700; white-space: nowrap; opacity: 0.72; }
 
     .fuel-row {
-      display: flex; gap: 8px; margin: 12px 0 8px; align-items: center;
+      display: flex; gap: 8px; margin: 10px 0 6px; align-items: center; flex-wrap: wrap;
       font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 600; letter-spacing: 0.8px;
     }
-    .fuel-field { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .fuel-field { flex: 1; min-width: 90px; display: flex; flex-direction: column; gap: 4px; }
     .fuel-input { padding: 5px 8px; font-size: 14px; font-family: "EB Garamond", Georgia, serif; }
 
     .suggestions { margin-left: 22px; border: 1px solid rgba(46,41,36,0.45); border-top: none; background: #EFEBE2; display: none; }
@@ -379,7 +379,7 @@
       border-top: 1px solid rgba(46,41,36,0.18);
       display: none;
     }
-    body.night .history-section { border-top-color: rgba(228,221,210,0.2); }
+    body.night .history-section { border-top-color: rgba(182,125,53,0.25); }
     .history-header {
       display: flex; justify-content: space-between; align-items: center;
       font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 600;
@@ -396,9 +396,9 @@
       cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .history-item:last-child { border-bottom: none; }
-    body.night .history-item { border-bottom-color: rgba(228,221,210,0.16); }
+    body.night .history-item { border-bottom-color: rgba(182,125,53,0.18); }
     .history-item:active, .history-item:hover { background: rgba(46,41,36,0.08); }
-    body.night .history-item:active, body.night .history-item:hover { background: rgba(228,221,210,0.1); }
+    body.night .history-item:active, body.night .history-item:hover { background: rgba(233,166,59,0.12); }
 
     .panel-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
     .action-btn {
@@ -407,12 +407,14 @@
       cursor: pointer; border-radius: 0; text-transform: uppercase; text-align: center; text-decoration: none;
     }
     .action-btn.primary { background: #2E2924; color: #EFEBE2; border-color: #2E2924; }
+    body.night .action-btn { background: #231C16; color: #E8DEC8; border-color: #9A6E38; }
+    body.night .action-btn.primary { background: #C8842B; color: #16110D; border-color: #C8842B; }
     #tripSummary {
       margin-top: 12px; padding-top: 8px; border-top: 1px solid rgba(46,41,36,0.25);
       font-size: 14px; font-style: italic; font-weight: 500; display: none;
       line-height: 1.45;
     }
-    body.night #tripSummary { border-top-color: rgba(228,221,210,0.25); }
+    body.night #tripSummary { border-top-color: rgba(182,125,53,0.35); }
     .stop-etas {
       margin-top: 6px;
       padding-top: 6px;
@@ -423,7 +425,7 @@
       flex-direction: column;
       gap: 3px;
     }
-    body.night .stop-etas { border-top-color: rgba(228,221,210,0.22); }
+    body.night .stop-etas { border-top-color: rgba(182,125,53,0.3); }
     .stop-eta-row {
       display: flex;
       justify-content: space-between;
@@ -441,7 +443,7 @@
       white-space: nowrap;
       color: #8E352D;
     }
-    body.night .stop-eta-time { color: #F2B84B; }
+    body.night .stop-eta-time { color: #E9A63B; }
     #gmapsLink { display: none; margin-top: 8px; width: 100%; box-sizing: border-box; }
     .hidden { display: none !important; }
     #err {
@@ -502,8 +504,12 @@
     </div>
     <div id="poiList" class="poi-list"></div>
     <div class="fuel-row">
-      <label class="fuel-field"><span>MPG</span><input id="mpgInput" class="fuel-input" type="number" step="0.1" value="13.4" /></label>
-      <label class="fuel-field"><span>Tank Range (mi)</span><input id="rangeInput" class="fuel-input" type="number" step="5" value="250" /></label>
+      <label class="fuel-field"><span>Leave at</span><input id="leaveAtInput" class="fuel-input" type="datetime-local" onchange="updateTripSummary()" /></label>
+      <label class="fuel-field"><span>Arrive by</span><input id="arriveByInput" class="fuel-input" type="datetime-local" onchange="updateTripSummary()" /></label>
+    </div>
+    <div class="fuel-row">
+      <label class="fuel-field"><span>MPG</span><input id="mpgInput" class="fuel-input" type="number" step="0.1" value="13.4" onchange="updateTripSummary()" /></label>
+      <label class="fuel-field"><span>Tank Range (mi)</span><input id="rangeInput" class="fuel-input" type="number" step="5" value="250" onchange="updateTripSummary()" /></label>
     </div>
     <div class="panel-actions">
       <button class="action-btn" onclick="addStop('')">+ Stop</button>
@@ -658,12 +664,12 @@
     function applyRouteLayerTheme() {
       var isNight = document.body.classList.contains('night');
       if (map.getLayer('route-line-casing')) {
-        map.setPaintProperty('route-line-casing', 'line-color', isNight ? '#1B1815' : '#F4F0E8');
-        map.setPaintProperty('route-line-casing', 'line-width', isNight ? 8.5 : 6.5);
-        map.setPaintProperty('route-line-casing', 'line-opacity', isNight ? 0.95 : 0.7);
+        map.setPaintProperty('route-line-casing', 'line-color', isNight ? '#19130E' : '#F4F0E8');
+        map.setPaintProperty('route-line-casing', 'line-width', isNight ? 9 : 6.5);
+        map.setPaintProperty('route-line-casing', 'line-opacity', isNight ? 0.96 : 0.7);
       }
       if (map.getLayer('route-line')) {
-        map.setPaintProperty('route-line', 'line-color', isNight ? '#F2B84B' : '#8E352D');
+        map.setPaintProperty('route-line', 'line-color', isNight ? '#E9A63B' : '#8E352D');
         map.setPaintProperty('route-line', 'line-width', isNight ? 5.2 : 3.8);
         map.setPaintProperty('route-line', 'line-dasharray', isNight ? [1] : [2, 1.5]);
       }
@@ -675,16 +681,16 @@
       try {
         map.setLight({
           anchor: 'viewport',
-          color: isNight ? '#F2D7A6' : '#FFFDF8',
-          intensity: isNight ? 0.28 : 0.35,
-          position: [1.15, 210, 32]
+          color: isNight ? '#F4C476' : '#FFFDF8',
+          intensity: isNight ? 0.42 : 0.35,
+          position: [1.15, 215, 34]
         });
       } catch (e) {}
-      map.setPaintProperty('3d-buildings', 'fill-extrusion-color', isNight ? '#3B3631' : '#DFD8CC');
+      map.setPaintProperty('3d-buildings', 'fill-extrusion-color', isNight ? '#5C442B' : '#DFD8CC');
       map.setPaintProperty('3d-buildings', 'fill-extrusion-opacity', [
         'interpolate', ['linear'], ['zoom'],
         14, 0,
-        15.2, isNight ? 0.72 : 0.85
+        15.2, isNight ? 0.76 : 0.85
       ]);
     }
 
@@ -1112,12 +1118,15 @@
       return dirs[Math.round(deg / 45) % 8];
     }
 
-    function formatClockTime(secondsFromNow) {
-      var d = new Date(Date.now() + secondsFromNow * 1000);
+    function formatClockTimeDate(d) {
       var hrs = d.getHours(), mins = d.getMinutes();
       var ampm = hrs >= 12 ? 'PM' : 'AM';
       hrs = hrs % 12 || 12;
       return hrs + ':' + (mins < 10 ? '0' : '') + mins + ' ' + ampm;
+    }
+
+    function formatClockTime(secondsFromNow) {
+      return formatClockTimeDate(new Date(Date.now() + secondsFromNow * 1000));
     }
 
     function formatDuration(s) {
@@ -1136,32 +1145,49 @@
         return;
       }
       var useLiveSpeed = currentMph >= 5 && routeStartsNearUser;
-      var stdEta = formatClockTime(activeRoute.durationSec);
-      var liveEta = stdEta;
-      var html = formatDuration(activeRoute.durationSec) + ' (ETA ' + stdEta + ') · ' +
-                 activeRoute.miles.toFixed(1) + ' mi · ~' + activeRoute.gallons + ' gal (' +
-                 activeRoute.fuelStops + ' gas stop' + (activeRoute.fuelStops === 1 ? '' : 's') + ')';
-      if (useLiveSpeed) {
-        var speedSec = (activeRoute.miles / currentMph) * 3600;
-        liveEta = formatClockTime(speedSec);
-        html += '<br>At ' + currentMph + ' MPH: ' + formatDuration(speedSec) + ' (ETA ' + liveEta + ')';
+      var totalSec = useLiveSpeed ? (activeRoute.miles / currentMph) * 3600 : activeRoute.durationSec;
+
+      var leaveVal = document.getElementById('leaveAtInput').value;
+      var arriveVal = document.getElementById('arriveByInput').value;
+      var departDate = new Date();
+      var scheduleNote = '';
+
+      if (leaveVal) {
+        var parsedLeave = new Date(leaveVal);
+        if (!isNaN(parsedLeave.getTime())) {
+          departDate = parsedLeave;
+          scheduleNote = 'Leave ' + formatClockTimeDate(departDate);
+        }
+      } else if (arriveVal) {
+        var parsedArrive = new Date(arriveVal);
+        if (!isNaN(parsedArrive.getTime())) {
+          departDate = new Date(parsedArrive.getTime() - totalSec * 1000);
+          scheduleNote = 'Leave by ' + formatClockTimeDate(departDate);
+        }
       }
 
-      if (activeRoute.legs && activeRoute.legs.length > 1) {
+      var finalArriveDate = new Date(departDate.getTime() + totalSec * 1000);
+      var liveEta = formatClockTimeDate(finalArriveDate);
+      var html = formatDuration(totalSec) + ' (Arrive ' + liveEta + ') · ' +
+                 activeRoute.miles.toFixed(1) + ' mi · ~' + activeRoute.gallons + ' gal (' +
+                 activeRoute.fuelStops + ' gas stop' + (activeRoute.fuelStops === 1 ? '' : 's') + ')';
+      if (scheduleNote) {
+        html += '<br>' + scheduleNote;
+      } else if (useLiveSpeed) {
+        html += '<br>At ' + currentMph + ' MPH';
+      }
+
+      if (activeRoute.legs && activeRoute.legs.length > 0) {
         var cumSec = 0;
+        var ratio = activeRoute.durationSec > 0 ? totalSec / activeRoute.durationSec : 1;
         var rows = activeRoute.legs.map(function(leg, i) {
-          cumSec += leg.duration;
+          cumSec += leg.duration * ratio;
           var legMiles = leg.distance / 1609.344;
-          var stdStopEta = formatClockTime(cumSec);
-          var timeText = stdStopEta;
-          if (useLiveSpeed) {
-            var liveStopSec = (activeRoute.miles > 0) ? (cumSec * (activeRoute.miles / currentMph) * 3600 / activeRoute.durationSec) : cumSec;
-            timeText += ' · ' + formatClockTime(liveStopSec) + ' @ ' + currentMph;
-          }
+          var stopEtaDate = new Date(departDate.getTime() + cumSec * 1000);
           var stopName = activeRoute.stopLabels[i + 1] || ('Stop ' + (i + 2));
           return '<div class="stop-eta-row">' +
                    '<span class="stop-eta-label">' + shortStopLabel(stopName, i + 1) + ' (' + legMiles.toFixed(0) + ' mi)</span>' +
-                   '<span class="stop-eta-time">' + timeText + '</span>' +
+                   '<span class="stop-eta-time">' + formatClockTimeDate(stopEtaDate) + '</span>' +
                  '</div>';
         }).join('');
         html += '<div class="stop-etas">' + rows + '</div>';
@@ -1501,7 +1527,7 @@
     function drawGraphiteSegment(x0, y0, x1, y1, isHeavy) {
       var dist = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.floor(dist * (isHeavy ? 1.8 : 1.3)));
       var spread = isHeavy ? 6.5 : 3.2, dots = isHeavy ? 8 : 5;
-      var rgb = document.body.classList.contains('night') ? '228, 221, 210' : '46, 41, 36';
+      var rgb = document.body.classList.contains('night') ? '233, 166, 59' : '46, 41, 36';
       for (var i = 0; i <= steps; i++) {
         var t = i / steps, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
         for (var g = 0; g < dots; g++) {
