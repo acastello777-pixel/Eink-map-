@@ -6,17 +6,14 @@
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <style>
-    body, html { margin: 0; padding: 0; height: 100%; background: #F4F2EC; overflow: hidden; }
+    body, html { margin: 0; padding: 0; height: 100%; background: #F4F2EC; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     #map {
-      position: fixed;
-      inset: 0;
       width: 100%; height: 100%;
       filter: grayscale(100%) contrast(1.15) brightness(1.03) sepia(8%);
-      z-index: 1;
     }
     #drawCanvas {
       position: fixed;
-      inset: 0;
+      top: 0; left: 0;
       width: 100%; height: 100%;
       z-index: 2;
       pointer-events: none;
@@ -34,6 +31,18 @@
       background-color: rgba(26, 26, 26, 0.12) !important;
     }
     .maplibregl-ctrl-geolocate { display: none !important; }
+
+    /* E-Ink Pin Markers */
+    .eink-pin {
+      width: 26px; height: 26px;
+      background: #1A1A1A; color: #F4F2EC;
+      border: 2px solid #F4F2EC;
+      font-size: 13px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 50%;
+    }
+
+    /* Buttons */
     .controls {
       position: fixed; right: 16px; bottom: 32px;
       display: flex; flex-direction: column; gap: 10px; z-index: 4;
@@ -42,7 +51,11 @@
       position: fixed; left: 16px; bottom: 32px;
       display: flex; flex-direction: column; gap: 10px; z-index: 4;
     }
-    button {
+    .top-left {
+      position: fixed; left: 16px; top: 16px;
+      z-index: 10;
+    }
+    button.icon-btn {
       width: 52px; height: 52px;
       background: #F4F2EC; color: #1A1A1A;
       border: 2px solid #1A1A1A;
@@ -50,35 +63,144 @@
       cursor: pointer; border-radius: 0;
       display: flex; align-items: center; justify-content: center;
     }
-    button:active, button.active-tool {
+    button.icon-btn:active, button.icon-btn.active-tool {
       background: #1A1A1A; color: #F4F2EC;
     }
+
+    /* Route / Address Panel */
+    #routePanel {
+      position: fixed;
+      top: 76px; left: 16px; right: 16px;
+      max-width: 360px;
+      background: #F4F2EC;
+      border: 2px solid #1A1A1A;
+      padding: 12px;
+      z-index: 10;
+      display: none;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+    #routePanel.open { display: block; }
+    .panel-title {
+      font-size: 14px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.5px; margin-bottom: 10px; color: #1A1A1A;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .stop-row {
+      display: flex; gap: 6px; margin-bottom: 8px; align-items: center;
+    }
+    .stop-num {
+      width: 22px; font-weight: 700; font-size: 13px; color: #1A1A1A; text-align: center;
+    }
+    .stop-input {
+      flex: 1;
+      padding: 8px 10px;
+      border: 2px solid #1A1A1A;
+      background: #F4F2EC;
+      color: #1A1A1A;
+      font-size: 14px;
+      border-radius: 0;
+      outline: none;
+    }
+    .stop-del {
+      width: 34px; height: 34px;
+      background: #F4F2EC; color: #1A1A1A;
+      border: 2px solid #1A1A1A;
+      font-weight: 700; font-size: 14px;
+      cursor: pointer; border-radius: 0;
+    }
+    .panel-actions {
+      display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;
+    }
+    .action-btn {
+      flex: 1;
+      padding: 9px 10px;
+      background: #F4F2EC; color: #1A1A1A;
+      border: 2px solid #1A1A1A;
+      font-size: 13px; font-weight: 700;
+      cursor: pointer; border-radius: 0;
+      text-transform: uppercase;
+    }
+    .action-btn.primary {
+      background: #1A1A1A; color: #F4F2EC;
+    }
+    #tripSummary {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 2px solid #1A1A1A;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1A1A1A;
+      display: none;
+    }
+
     .hidden { display: none !important; }
+    #err {
+      position: fixed; top: 10px; left: 78px; right: 10px;
+      background: #1A1A1A; color: #F4F2EC;
+      padding: 8px; font-family: monospace; font-size: 12px;
+      z-index: 99; display: none;
+    }
   </style>
 </head>
 <body>
+  <div id="err"></div>
   <div id="map"></div>
   <canvas id="drawCanvas"></canvas>
 
-  <div class="draw-controls">
-    <button id="clearBtn" class="hidden" title="Clear drawing" onclick="clearCanvas()">✕</button>
-    <button id="drawBtn" title="Toggle pencil draw mode" onclick="toggleDraw()">✎</button>
+  <!-- Top-left Route Toggle Button -->
+  <div class="top-left">
+    <button id="routeToggleBtn" class="icon-btn" title="Addresses & Trip Estimate" onclick="toggleRoutePanel()">☰</button>
   </div>
 
+  <!-- Collapsible Address / Multi-Stop Panel -->
+  <div id="routePanel">
+    <div class="panel-title">
+      <span>Trip Stops</span>
+      <span style="font-size:11px;font-weight:400;">No live traffic</span>
+    </div>
+    <div id="stopsContainer"></div>
+    <div class="panel-actions">
+      <button class="action-btn" onclick="addStop('')">+ Stop</button>
+      <button class="action-btn" onclick="clearRoute()">Clear</button>
+      <button class="action-btn primary" onclick="calculateRoute()">Route</button>
+    </div>
+    <div id="tripSummary"></div>
+  </div>
+
+  <!-- Bottom-left Pencil Draw Controls -->
+  <div class="draw-controls">
+    <button id="clearBtn" class="icon-btn hidden" onclick="clearCanvas()">✕</button>
+    <button id="drawBtn" class="icon-btn" onclick="toggleDraw()">✎</button>
+  </div>
+
+  <!-- Bottom-right Map Controls -->
   <div class="controls">
-    <button id="btn3d" title="Toggle 3D buildings & tilt" onclick="toggle3D()">3D</button>
-    <button onclick="map.zoomIn()">+</button>
-    <button onclick="map.zoomOut()">−</button>
-    <button onclick="geolocate.trigger()">◎</button>
+    <button id="btn3d" class="icon-btn" onclick="toggle3D()">3D</button>
+    <button class="icon-btn" onclick="map.zoomIn()">+</button>
+    <button class="icon-btn" onclick="map.zoomOut()">−</button>
+    <button class="icon-btn" onclick="geolocate.trigger()">◎</button>
   </div>
 
   <script>
+    function showErr(msg) {
+      const el = document.getElementById('err');
+      el.style.display = 'block';
+      el.textContent = msg;
+      setTimeout(() => { el.style.display = 'none'; }, 5000);
+    }
+    window.onerror = (m) => showErr('JS Error: ' + m);
+
     const map = new maplibregl.Map({
       container: 'map',
       style: 'https://tiles.openfreemap.org/styles/positron',
       center: [-98.5795, 39.8283],
       zoom: 3,
       attributionControl: false
+    });
+
+    map.on('error', (e) => {
+      if (e && e.error && e.error.message) showErr('Map: ' + e.error.message);
     });
 
     const geolocate = new maplibregl.GeolocateControl({
@@ -91,50 +213,13 @@
     map.addControl(geolocate);
 
     let is3D = false;
-
     map.on('load', () => {
-      try {
-        const style = map.getStyle();
-        const vectorSource = Object.keys(style.sources).find(
-          key => style.sources[key].type === 'vector'
-        );
-        if (vectorSource) {
-          const layers = style.layers;
-          let labelLayerId;
-          for (let i = 0; i < layers.length; i++) {
-            if (layers[i].type === 'symbol' && layers[i].layout && layers[i].layout['text-field']) {
-              labelLayerId = layers[i].id;
-              break;
-            }
-          }
-          map.addLayer(
-            {
-              id: '3d-buildings',
-              source: vectorSource,
-              'source-layer': 'building',
-              type: 'fill-extrusion',
-              minzoom: 14,
-              layout: { visibility: 'none' },
-              paint: {
-                'fill-extrusion-color': '#DCDAD3',
-                'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 10],
-                'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0],
-                'fill-extrusion-opacity': 0.92
-              }
-            },
-            labelLayerId
-          );
-        }
-      } catch (e) {}
       geolocate.trigger();
     });
 
     function toggle3D() {
       is3D = !is3D;
       document.getElementById('btn3d').classList.toggle('active-tool', is3D);
-      if (map.getLayer('3d-buildings')) {
-        map.setLayoutProperty('3d-buildings', 'visibility', is3D ? 'visible' : 'none');
-      }
       map.easeTo({
         pitch: is3D ? 60 : 0,
         bearing: is3D ? -15 : 0,
@@ -143,22 +228,164 @@
       });
     }
 
+    // --- Multi-Stop Address Search & Route Estimator ---
+    let routeMarkers = [];
+    const stopsContainer = document.getElementById('stopsContainer');
+    const tripSummary = document.getElementById('tripSummary');
+
+    function toggleRoutePanel() {
+      const panel = document.getElementById('routePanel');
+      const btn = document.getElementById('routeToggleBtn');
+      const isOpen = panel.classList.toggle('open');
+      btn.classList.toggle('active-tool', isOpen);
+    }
+
+    function addStop(value = '') {
+      const row = document.createElement('div');
+      row.className = 'stop-row';
+      row.innerHTML = `
+        <div class="stop-num"></div>
+        <input class="stop-input" type="text" placeholder="Enter address or city, state" value="${value}" />
+        <button class="stop-del" title="Remove stop" onclick="removeStop(this)">×</button>
+      `;
+      stopsContainer.appendChild(row);
+      renumberStops();
+    }
+
+    function removeStop(btn) {
+      if (stopsContainer.children.length <= 2) return;
+      btn.parentElement.remove();
+      renumberStops();
+    }
+
+    function renumberStops() {
+      Array.from(stopsContainer.children).forEach((row, idx) => {
+        row.querySelector('.stop-num').textContent = idx + 1;
+      });
+    }
+
+    addStop('');
+    addStop('');
+
+    function clearRoute() {
+      routeMarkers.forEach(m => m.remove());
+      routeMarkers = [];
+      if (map.getLayer('route-line')) map.removeLayer('route-line');
+      if (map.getSource('route')) map.removeSource('route');
+      tripSummary.style.display = 'none';
+      tripSummary.textContent = '';
+      stopsContainer.innerHTML = '';
+      addStop('');
+      addStop('');
+    }
+
+    async function geocodeAddress(query) {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!data || data.length === 0) throw new Error(`Address not found: "${query}"`);
+      return { lon: parseFloat(data[0].lon), lat: parseFloat(data[0].lat), name: data[0].display_name };
+    }
+
+    function formatDuration(seconds) {
+      const totalMins = Math.round(seconds / 60);
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      return hrs > 0 ? `${hrs} hr ${mins} min` : `${mins} min`;
+    }
+
+    async function calculateRoute() {
+      const inputs = Array.from(stopsContainer.querySelectorAll('.stop-input'))
+        .map(el => el.value.trim())
+        .filter(Boolean);
+
+      if (inputs.length === 0) {
+        showErr('Enter at least one address');
+        return;
+      }
+
+      tripSummary.style.display = 'block';
+      tripSummary.textContent = 'Calculating...';
+
+      routeMarkers.forEach(m => m.remove());
+      routeMarkers = [];
+      if (map.getLayer('route-line')) map.removeLayer('route-line');
+      if (map.getSource('route')) map.removeSource('route');
+
+      try {
+        const coords = [];
+        for (const addr of inputs) {
+          const pt = await geocodeAddress(addr);
+          coords.push(pt);
+        }
+
+        coords.forEach((pt, idx) => {
+          const el = document.createElement('div');
+          el.className = 'eink-pin';
+          el.textContent = idx + 1;
+          const marker = new maplibregl.Marker({ element: el })
+            .setLngLat([pt.lon, pt.lat])
+            .addTo(map);
+          routeMarkers.push(marker);
+        });
+
+        if (coords.length === 1) {
+          map.flyTo({ center: [coords[0].lon, coords[0].lat], zoom: 14 });
+          tripSummary.textContent = '1 stop pinned on map';
+          return;
+        }
+
+        const coordString = coords.map(c => `${c.lon},${c.lat}`).join(';');
+        const routeUrl = `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
+        const routeRes = await fetch(routeUrl);
+        const routeData = await routeRes.json();
+
+        if (!routeData.routes || routeData.routes.length === 0) {
+          throw new Error('No driving route found between those stops');
+        }
+
+        const route = routeData.routes[0];
+        const miles = (route.distance / 1609.344).toFixed(1);
+        const duration = formatDuration(route.duration);
+
+        map.addSource('route', {
+          type: 'geojson',
+          data: {
+            type: 'Feature',
+            geometry: route.geometry
+          }
+        });
+
+        map.addLayer({
+          id: 'route-line',
+          type: 'line',
+          source: 'route',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': '#1A1A1A',
+            'line-width': 4,
+            'line-dasharray': [2, 1.5]
+          }
+        });
+
+        const bounds = new maplibregl.LngLatBounds();
+        route.geometry.coordinates.forEach(c => bounds.extend(c));
+        map.fitBounds(bounds, { padding: 60 });
+
+        tripSummary.textContent = `Total: ${duration}  ·  ${miles} mi`;
+      } catch (e) {
+        tripSummary.textContent = e.message;
+      }
+    }
+
+    // --- Pencil / Graphite Drawing Tool (Single-finger only) ---
     const canvas = document.getElementById('drawCanvas');
     const ctx = canvas.getContext('2d');
-    const drawBtn = document.getElementById('drawBtn');
-    const clearBtn = document.getElementById('clearBtn');
-
-    let isDrawMode = false;
-    let isDrawing = false;
-    let lastX = 0, lastY = 0;
+    let isDrawMode = false, isDrawing = false, lastX = 0, lastY = 0;
 
     function resizeCanvas() {
-      const temp = document.createElement('canvas');
-      temp.width = canvas.width; temp.height = canvas.height;
-      if (canvas.width > 0 && canvas.height > 0) temp.getContext('2d').drawImage(canvas, 0, 0);
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
-      if (temp.width > 0 && temp.height > 0) ctx.drawImage(temp, 0, 0);
     }
     window.addEventListener('resize', resizeCanvas);
     resizeCanvas();
@@ -166,8 +393,8 @@
     function toggleDraw() {
       isDrawMode = !isDrawMode;
       canvas.classList.toggle('active', isDrawMode);
-      drawBtn.classList.toggle('active-tool', isDrawMode);
-      clearBtn.classList.toggle('hidden', !isDrawMode);
+      document.getElementById('drawBtn').classList.toggle('active-tool', isDrawMode);
+      document.getElementById('clearBtn').classList.toggle('hidden', !isDrawMode);
     }
 
     function clearCanvas() {
@@ -182,48 +409,46 @@
         const x = x0 + (x1 - x0) * t;
         const y = y0 + (y1 - y0) * t;
         for (let g = 0; g < 6; g++) {
-          const ox = (Math.random() - 0.5) * 3.8;
-          const oy = (Math.random() - 0.5) * 3.8;
-          const size = Math.random() * 1.6 + 0.5;
-          const alpha = Math.random() * 0.28 + 0.12;
-          ctx.fillStyle = `rgba(26, 26, 26, ${alpha})`;
-          ctx.fillRect(x + ox, y + oy, size, size);
+          ctx.fillStyle = `rgba(26, 26, 26, ${Math.random() * 0.28 + 0.12})`;
+          ctx.fillRect(x + (Math.random() - 0.5) * 3.8, y + (Math.random() - 0.5) * 3.8, Math.random() * 1.6 + 0.5, Math.random() * 1.6 + 0.5);
         }
       }
     }
 
     function getPos(e) {
       const rect = canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      return { x: clientX - rect.left, y: clientY - rect.top };
+      const t = e.touches ? e.touches[0] : e;
+      return { x: t.clientX - rect.left, y: t.clientY - rect.top };
     }
 
-    function startDraw(e) {
+    canvas.addEventListener('touchstart', (e) => {
       if (!isDrawMode) return;
+      if (e.touches.length > 1) {
+        isDrawing = false;
+        return;
+      }
       e.preventDefault();
       isDrawing = true;
-      const pos = getPos(e);
-      lastX = pos.x; lastY = pos.y;
+      const p = getPos(e);
+      lastX = p.x; lastY = p.y;
       drawGraphite(lastX, lastY, lastX, lastY);
-    }
+    }, { passive: false });
 
-    function moveDraw(e) {
+    canvas.addEventListener('touchmove', (e) => {
       if (!isDrawing || !isDrawMode) return;
+      if (e.touches.length > 1) {
+        isDrawing = false;
+        return;
+      }
       e.preventDefault();
-      const pos = getPos(e);
-      drawGraphite(lastX, lastY, pos.x, pos.y);
-      lastX = pos.x; lastY = pos.y;
-    }
+      const p = getPos(e);
+      drawGraphite(lastX, lastY, p.x, p.y);
+      lastX = p.x; lastY = p.y;
+    }, { passive: false });
 
-    function endDraw() { isDrawing = false; }
-
-    canvas.addEventListener('pointerdown', startDraw);
-    canvas.addEventListener('pointermove', moveDraw);
-    window.addEventListener('pointerup', endDraw);
-    canvas.addEventListener('touchstart', startDraw, { passive: false });
-    canvas.addEventListener('touchmove', moveDraw, { passive: false });
-    window.addEventListener('touchend', endDraw);
+    window.addEventListener('touchend', (e) => {
+      if (e.touches.length === 0) isDrawing = false;
+    });
   </script>
 </body>
 </html>
