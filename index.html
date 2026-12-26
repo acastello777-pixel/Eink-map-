@@ -53,7 +53,7 @@
 
     #fixedCenterDot {
       position: fixed;
-      top: 50%; left: 50%;
+      top: 72%; left: 50%;
       width: 18px; height: 18px;
       margin-left: -9px; margin-top: -9px;
       border-radius: 50%;
@@ -372,6 +372,10 @@
     var freeDotMarker = null;
     var fixedCenterDot = document.getElementById('fixedCenterDot');
 
+    function followPadding() {
+      return { top: Math.round(window.innerHeight * 0.44), bottom: 0, left: 0, right: 0 };
+    }
+
     function syncDotMode() {
       if (isFollowing) {
         fixedCenterDot.style.display = 'block';
@@ -554,8 +558,10 @@
       document.getElementById('followBtn').classList.toggle('active-tool', isFollowing);
       syncDotMode();
       if (isFollowing) {
-        if (userCoords) map.easeTo({ center: [userCoords.lon, userCoords.lat], duration: 400 });
+        if (userCoords) map.easeTo({ center: [userCoords.lon, userCoords.lat], padding: followPadding(), duration: 400 });
         else geolocate.trigger();
+      } else {
+        map.easeTo({ padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 250 });
       }
     }
 
@@ -614,6 +620,7 @@
       if (isFollowing) {
         var opts = {
           center: [lon, lat],
+          padding: followPadding(),
           duration: 950,
           easing: function(t) { return t; }
         };
