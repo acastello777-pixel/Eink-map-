@@ -45,22 +45,39 @@
     }
     #drawCanvas.active { pointer-events: auto; }
 
-    /* Hide the jumpy default GPS dot; we draw our own smooth gliding one */
     .maplibregl-user-location-dot,
     .maplibregl-user-location-accuracy-circle,
     .maplibregl-ctrl-geolocate {
       display: none !important;
     }
 
+    /* Fixed center dot used ONLY in Follow Mode -> zero shivering */
+    #fixedCenterDot {
+      position: fixed;
+      top: 50%; left: 50%;
+      width: 18px; height: 18px;
+      margin-left: -9px; margin-top: -9px;
+      border-radius: 50%;
+      background-color: #8E352D;
+      border: 2.5px solid #F4F0E8;
+      box-shadow: 0 0 0 1.5px #2E2924, 0 2px 6px rgba(0,0,0,0.3);
+      z-index: 3;
+      pointer-events: none;
+      display: none;
+    }
+    body.night #fixedCenterDot {
+      border-color: #1B1815;
+      box-shadow: 0 0 0 1.5px #E4DDD2, 0 2px 6px rgba(0,0,0,0.5);
+    }
+
+    /* Free-panning map dot used when Follow Mode is OFF */
     .smooth-gps-dot {
-      width: 18px;
-      height: 18px;
+      width: 18px; height: 18px;
       border-radius: 50%;
       background-color: #8E352D;
       border: 2.5px solid #F4F0E8;
       box-shadow: 0 0 0 1.5px #2E2924, 0 2px 6px rgba(0,0,0,0.3);
       pointer-events: none;
-      will-change: transform;
     }
     body.night .smooth-gps-dot {
       border-color: #1B1815;
@@ -197,6 +214,7 @@
 <body>
   <div id="map"></div>
   <div id="parchmentOverlay"></div>
+  <div id="fixedCenterDot"></div>
   <canvas id="drawCanvas"></canvas>
   <div id="err"></div>
 
@@ -267,39 +285,22 @@
     var mapReady = false;
     var userCoords = null;
     var currentMph = 0;
-    var currentHeading = null;
     var activeRoute = null;
     var is3D = false;
     var isFollowing = false;
 
-    // Smooth gliding GPS marker state (Apple Maps feel)
-    var smoothMarker = null;
-    var smoothPos = null;      // current rendered [lon, lat]
-    var targetPos = null;      // latest GPS fix [lon, lat]
-    var lastFrameTime = performance.now();
+    var freeDotMarker = null;
+    var fixedCenterDot = document.getElementById('fixedCenterDot');
 
-    function animateDot(now) {
-      var dt = Math.min((now - lastFrameTime) / 1000, 0.1);
-      lastFrameTime = now;
-
-      if (smoothPos && targetPos && smoothMarker) {
-        // Exponential smoothing (0.12s-0.25s glide between 1Hz GPS updates)
-        var alpha = 1 - Math.exp(-dt * 4.5);
-        smoothPos[0] += (targetPos[0] - smoothPos[0]) * alpha;
-        smoothPos[1] += (targetPos[1] - smoothPos[1]) * alpha;
-        smoothMarker.setLngLat(smoothPos);
-
-        if (isFollowing) {
-          var camOpts = { center: smoothPos, animate: false };
-          if (currentHeading !== null && !isNaN(currentHeading) && currentMph >= 5) {
-            camOpts.bearing = currentHeading;
-          }
-          map.jumpTo(camOpts);
-        }
+    function syncDotMode() {
+      if (isFollowing) {
+        fixedCenterDot.style.display = 'block';
+        if (freeDotMarker) freeDotMarker.getElement().style.display = 'none';
+      } else {
+        fixedCenterDot.style.display = 'none';
+        if (freeDotMarker) freeDotMarker.getElement().style.display = 'block';
       }
-      requestAnimationFrame(animateDot);
     }
-    requestAnimationFrame(animateDot);
 
     function toggleFullScreen() {
       var doc = document.documentElement;
@@ -353,6 +354,7 @@
       if (isFollowing) {
         isFollowing = false;
         document.getElementById('followBtn').classList.remove('active-tool');
+        syncDotMode();
       }
     });
 
@@ -366,8 +368,9 @@
     function toggleFollow() {
       isFollowing = !isFollowing;
       document.getElementById('followBtn').classList.toggle('active-tool', isFollowing);
+      syncDotMode();
       if (isFollowing) {
-        if (smoothPos) map.easeTo({ center: smoothPos, duration: 350 });
+        if (userCoords) map.easeTo({ center: [userCoords.lon, userCoords.lat], duration: 400 });
         else geolocate.trigger();
       }
     }
@@ -409,20 +412,30 @@
       var lon = pos.coords.longitude, lat = pos.coords.latitude;
       userCoords = { lon: lon, lat: lat };
       currentMph = pos.coords.speed && pos.coords.speed > 0 ? Math.round(pos.coords.speed * 2.23694) : 0;
-      currentHeading = pos.coords.heading;
-      document.getElementById('speedBox').textContent = currentMph + ' MPH · ' + bearingToCompass(currentHeading);
+      document.getElementById('speedBox').textContent = currentMph + ' MPH · ' + bearingToCompass(pos.coords.heading);
       if (activeRoute) updateTripSummary();
 
-      if (!smoothMarker) {
+      if (!freeDotMarker) {
         var dotEl = document.createElement('div');
         dotEl.className = 'smooth-gps-dot';
-        smoothPos = [lon, lat];
-        targetPos = [lon, lat];
-        smoothMarker = new maplibregl.Marker({ element: dotEl, anchor: 'center' })
-          .setLngLat(smoothPos)
+        freeDotMarker = new maplibregl.Marker({ element: dotEl, anchor: 'center' })
+          .setLngLat([lon, lat])
           .addTo(map);
+        syncDotMode();
       } else {
-        targetPos = [lon, lat];
+        freeDotMarker.setLngLat([lon, lat]);
+      }
+
+      if (isFollowing) {
+        var opts = {
+          center: [lon, lat],
+          duration: 950,
+          easing: function(t) { return t; } // steady linear glide matching 1Hz GPS
+        };
+        if (pos.coords.heading !== null && !isNaN(pos.coords.heading) && currentMph >= 5) {
+          opts.bearing = pos.coords.heading;
+        }
+        map.easeTo(opts);
       }
     });
 
