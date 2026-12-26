@@ -51,7 +51,6 @@
       display: none !important;
     }
 
-    /* Fixed center dot used ONLY in Follow Mode -> zero shivering */
     #fixedCenterDot {
       position: fixed;
       top: 50%; left: 50%;
@@ -70,7 +69,6 @@
       box-shadow: 0 0 0 1.5px #E4DDD2, 0 2px 6px rgba(0,0,0,0.5);
     }
 
-    /* Free-panning map dot used when Follow Mode is OFF */
     .smooth-gps-dot {
       width: 18px; height: 18px;
       border-radius: 50%;
@@ -102,6 +100,67 @@
     }
     body.night .speed-box { background: #1B1815; color: #E4DDD2; border-color: #E4DDD2; box-shadow: none; }
 
+    /* Clean, low-clutter turn-by-turn banner */
+    #turnBanner {
+      position: fixed;
+      top: 70px;
+      left: 14px;
+      right: 14px;
+      max-width: 440px;
+      margin: 0 auto;
+      background: #EFEBE2;
+      color: #2E2924;
+      border: 1px solid #2E2924;
+      outline: 1px solid #2E2924;
+      outline-offset: -3px;
+      padding: 10px 14px;
+      z-index: 9;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 2px 2px 0 rgba(46,41,36,0.2);
+    }
+    body.night #turnBanner {
+      background: #1B1815;
+      color: #E4DDD2;
+      border-color: #E4DDD2;
+      outline-color: #E4DDD2;
+      box-shadow: none;
+    }
+    #turnBanner.active { display: flex; }
+    .turn-arrow {
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 24px;
+      font-weight: 700;
+      width: 34px;
+      text-align: center;
+      flex-shrink: 0;
+      color: #8E352D;
+    }
+    body.night .turn-arrow { color: #D47A71; }
+    .turn-meta { min-width: 0; flex: 1; }
+    .turn-dist {
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    .turn-road {
+      font-size: 16px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .turn-next {
+      font-size: 12px;
+      font-style: italic;
+      opacity: 0.8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .controls { position: fixed; right: 14px; bottom: 28px; display: flex; flex-direction: column; gap: 8px; z-index: 4; }
     .draw-controls { position: fixed; left: 14px; bottom: 28px; display: flex; flex-direction: column; gap: 8px; z-index: 4; }
 
@@ -121,7 +180,7 @@
       position: fixed; top: 68px; left: 14px; right: 14px; max-width: 390px;
       background: #EFEBE2; color: #2E2924;
       border: 1px solid #2E2924; outline: 1px solid #2E2924; outline-offset: -4px;
-      padding: 16px; z-index: 10; display: none; max-height: 75vh; overflow-y: auto;
+      padding: 16px; z-index: 12; display: none; max-height: 75vh; overflow-y: auto;
       box-shadow: 2px 3px 8px rgba(46,41,36,0.18);
     }
     body.night #routePanel { background: #1B1815; color: #E4DDD2; border-color: #E4DDD2; outline-color: #E4DDD2; }
@@ -131,8 +190,16 @@
       font-family: "Cinzel", Georgia, serif; font-size: 13px; font-weight: 700;
       text-transform: uppercase; letter-spacing: 1.8px; margin-bottom: 12px;
       padding-bottom: 6px; border-bottom: 1px solid rgba(46,41,36,0.35);
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
+    .voice-btn {
+      background: transparent; color: inherit; border: 1px solid currentColor;
+      font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 700;
+      padding: 3px 7px; cursor: pointer; letter-spacing: 0.6px;
+    }
+    .voice-btn.on { background: #2E2924; color: #EFEBE2; }
+    body.night .voice-btn.on { background: #E4DDD2; color: #1B1815; }
+
     .stop-wrapper { position: relative; margin-bottom: 8px; }
     .stop-row { display: flex; gap: 6px; align-items: center; }
     .stop-num { width: 20px; font-family: "Cinzel", Georgia, serif; font-weight: 700; font-size: 12px; text-align: center; }
@@ -229,10 +296,19 @@
     <div id="speedBox" class="speed-box">0 MPH · --</div>
   </div>
 
+  <div id="turnBanner">
+    <div id="turnArrow" class="turn-arrow">↑</div>
+    <div class="turn-meta">
+      <div id="turnDist" class="turn-dist">--</div>
+      <div id="turnRoad" class="turn-road"></div>
+      <div id="turnNext" class="turn-next"></div>
+    </div>
+  </div>
+
   <div id="routePanel">
     <div class="panel-title">
       <span>Itinerary</span>
-      <span style="font-family:'EB Garamond',serif;font-size:12px;font-style:italic;letter-spacing:0;text-transform:none;font-weight:400;">Standard Drive</span>
+      <button id="voiceBtn" class="voice-btn" onclick="toggleVoice()">Voice: Off</button>
     </div>
     <div id="stopsContainer"></div>
     <div class="fuel-row">
@@ -289,6 +365,12 @@
     var is3D = false;
     var isFollowing = false;
 
+    // Turn-by-turn state
+    var routeSteps = [];
+    var stepIndex = 0;
+    var voiceEnabled = false;
+    var lastSpokenKey = '';
+
     var freeDotMarker = null;
     var fixedCenterDot = document.getElementById('fixedCenterDot');
 
@@ -300,6 +382,109 @@
         fixedCenterDot.style.display = 'none';
         if (freeDotMarker) freeDotMarker.getElement().style.display = 'block';
       }
+    }
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      var btn = document.getElementById('voiceBtn');
+      btn.textContent = voiceEnabled ? 'Voice: On' : 'Voice: Off';
+      btn.classList.toggle('on', voiceEnabled);
+      if (voiceEnabled && routeSteps[stepIndex]) speakStep(routeSteps[stepIndex], true);
+    }
+
+    function speakStep(step, force) {
+      if (!voiceEnabled || !('speechSynthesis' in window) || !step) return;
+      var key = stepIndex + ':' + step.label;
+      if (!force && key === lastSpokenKey) return;
+      lastSpokenKey = key;
+      try {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(step.spoken);
+        u.rate = 1.02;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function haversineMeters(lon1, lat1, lon2, lat2) {
+      var R = 6371000;
+      var toRad = function(d) { return d * Math.PI / 180; };
+      var dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+              Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatDistShort(meters) {
+      var feet = meters * 3.28084;
+      if (feet < 950) return Math.max(50, Math.round(feet / 50) * 50) + ' FT';
+      return (meters / 1609.344).toFixed(1) + ' MI';
+    }
+
+    function maneuverMeta(maneuver, road) {
+      var type = (maneuver && maneuver.type) || '';
+      var mod = (maneuver && maneuver.modifier) || '';
+      var r = road ? ' onto ' + road : '';
+      if (type === 'arrive') return { arrow: '◉', action: 'Arrive', spoken: 'Arriving at destination' };
+      if (type === 'depart') return { arrow: '↑', action: 'Head' + (road ? ' on ' + road : ''), spoken: 'Head' + (road ? ' on ' + road : '') };
+      if (type === 'roundabout' || type === 'rotary') return { arrow: '↻', action: 'Roundabout' + r, spoken: 'Enter roundabout' + r };
+      if (mod.indexOf('sharp left') !== -1) return { arrow: '↰', action: 'Sharp left' + r, spoken: 'Sharp left' + r };
+      if (mod.indexOf('sharp right') !== -1) return { arrow: '↱', action: 'Sharp right' + r, spoken: 'Sharp right' + r };
+      if (mod.indexOf('left') !== -1) return { arrow: '←', action: 'Turn left' + r, spoken: 'Turn left' + r };
+      if (mod.indexOf('right') !== -1) return { arrow: '→', action: 'Turn right' + r, spoken: 'Turn right' + r };
+      if (type === 'merge' || type === 'fork') return { arrow: '↗', action: (mod ? mod.charAt(0).toUpperCase() + mod.slice(1) : 'Merge') + r, spoken: (mod || 'Merge') + r };
+      return { arrow: '↑', action: 'Continue' + (road ? ' on ' + road : ''), spoken: 'Continue' + (road ? ' on ' + road : '') };
+    }
+
+    function parseRouteSteps(legs) {
+      var out = [];
+      (legs || []).forEach(function(leg) {
+        (leg.steps || []).forEach(function(s) {
+          var loc = s.maneuver && s.maneuver.location;
+          if (!loc || loc.length < 2) return;
+          var road = (s.ref && s.name && s.name.indexOf(s.ref) === -1) ? (s.ref + ' · ' + s.name) : (s.ref || s.name || '');
+          var meta = maneuverMeta(s.maneuver, road);
+          if (s.maneuver.type === 'depart' && !road) return;
+          out.push({
+            lon: loc[0],
+            lat: loc[1],
+            arrow: meta.arrow,
+            label: meta.action,
+            spoken: meta.spoken,
+            type: s.maneuver.type
+          });
+        });
+      });
+      return out;
+    }
+
+    function updateTurnBanner() {
+      var banner = document.getElementById('turnBanner');
+      if (!routeSteps.length || !userCoords) {
+        banner.classList.remove('active');
+        return;
+      }
+
+      // Advance once within ~65ft of the current maneuver point
+      while (stepIndex < routeSteps.length - 1) {
+        var cur = routeSteps[stepIndex];
+        var d = haversineMeters(userCoords.lon, userCoords.lat, cur.lon, cur.lat);
+        if (d < 20) stepIndex++;
+        else break;
+      }
+
+      var step = routeSteps[stepIndex];
+      var distMeters = haversineMeters(userCoords.lon, userCoords.lat, step.lon, step.lat);
+
+      document.getElementById('turnArrow').textContent = step.arrow;
+      document.getElementById('turnDist').textContent = step.type === 'arrive' ? 'ARRIVAL' : 'IN ' + formatDistShort(distMeters);
+      document.getElementById('turnRoad').textContent = step.label;
+
+      var nextStep = routeSteps[stepIndex + 1];
+      document.getElementById('turnNext').textContent = nextStep ? ('Then: ' + nextStep.label) : '';
+      banner.classList.add('active');
+
+      if (distMeters < 450 && step.type !== 'arrive') speakStep(step, false);
     }
 
     function toggleFullScreen() {
@@ -414,6 +599,7 @@
       currentMph = pos.coords.speed && pos.coords.speed > 0 ? Math.round(pos.coords.speed * 2.23694) : 0;
       document.getElementById('speedBox').textContent = currentMph + ' MPH · ' + bearingToCompass(pos.coords.heading);
       if (activeRoute) updateTripSummary();
+      updateTurnBanner();
 
       if (!freeDotMarker) {
         var dotEl = document.createElement('div');
@@ -430,7 +616,7 @@
         var opts = {
           center: [lon, lat],
           duration: 950,
-          easing: function(t) { return t; } // steady linear glide matching 1Hz GPS
+          easing: function(t) { return t; }
         };
         if (pos.coords.heading !== null && !isNaN(pos.coords.heading) && currentMph >= 5) {
           opts.bearing = pos.coords.heading;
@@ -596,7 +782,9 @@
     addStop('', true); addStop('', false); renderHistory();
 
     function clearRoute() {
-      activeRoute = null; routeMarkers.forEach(function(m) { m.remove(); }); routeMarkers = [];
+      activeRoute = null; routeSteps = []; stepIndex = 0; lastSpokenKey = '';
+      document.getElementById('turnBanner').classList.remove('active');
+      routeMarkers.forEach(function(m) { m.remove(); }); routeMarkers = [];
       if (map.getLayer('route-line')) map.removeLayer('route-line');
       if (map.getSource('route')) map.removeSource('route');
       tripSummary.style.display = 'none'; gmapsLink.style.display = 'none';
@@ -632,7 +820,9 @@
       var inputs = Array.from(stopsContainer.querySelectorAll('.stop-input')).filter(function(el) { return el.value.trim().length > 0; });
       if (!inputs.length) return;
       document.querySelectorAll('.suggestions').forEach(function(s) { s.classList.remove('show'); });
-      activeRoute = null; tripSummary.style.display = 'block'; tripSummary.textContent = 'Calculating...'; gmapsLink.style.display = 'none';
+      activeRoute = null; routeSteps = []; stepIndex = 0; lastSpokenKey = '';
+      document.getElementById('turnBanner').classList.remove('active');
+      tripSummary.style.display = 'block'; tripSummary.textContent = 'Calculating...'; gmapsLink.style.display = 'none';
       routeMarkers.forEach(function(m) { m.remove(); }); routeMarkers = [];
       if (map.getLayer('route-line')) map.removeLayer('route-line');
       if (map.getSource('route')) map.removeSource('route');
@@ -644,7 +834,7 @@
           routeMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([pt.lon, pt.lat]).addTo(map));
         });
         if (coords.length === 1) { map.flyTo({ center: [coords[0].lon, coords[0].lat], zoom: 14 }); tripSummary.textContent = '1 stop pinned'; return; }
-        var rData = await (await fetch('https://router.project-osrm.org/route/v1/driving/' + coords.map(function(c) { return c.lon + ',' + c.lat; }).join(';') + '?overview=full&geometries=geojson')).json();
+        var rData = await (await fetch('https://router.project-osrm.org/route/v1/driving/' + coords.map(function(c) { return c.lon + ',' + c.lat; }).join(';') + '?overview=full&steps=true&geometries=geojson')).json();
         if (!rData.routes || !rData.routes.length) throw new Error('No driving route found');
         var route = rData.routes[0], milesNum = route.distance / 1609.344;
         var mpg = parseFloat(document.getElementById('mpgInput').value) || 13.4;
@@ -654,9 +844,12 @@
         map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#8E352D', 'line-width': 3.5, 'line-dasharray': [2, 1.5] } });
         var bounds = new maplibregl.LngLatBounds();
         route.geometry.coordinates.forEach(function(c) { bounds.extend(c); });
-        map.fitBounds(bounds, { padding: 60 });
+        map.fitBounds(bounds, { padding: 75 });
         activeRoute = { miles: milesNum, durationSec: route.duration, gallons: (milesNum / mpg).toFixed(1), fuelStops: fuelStops };
+        routeSteps = parseRouteSteps(route.legs);
+        stepIndex = 0;
         updateTripSummary();
+        updateTurnBanner();
         gmapsLink.href = buildGoogleMapsUrl(coords); gmapsLink.style.display = 'block';
       } catch (e) { tripSummary.textContent = e.message; }
     }
