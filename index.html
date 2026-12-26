@@ -124,7 +124,12 @@
       cursor: pointer; border-radius: 0; text-transform: uppercase; text-align: center; text-decoration: none;
     }
     .action-btn.primary { background: #26201A; color: #EFE9DC; }
-    #tripSummary { margin-top: 12px; padding-top: 8px; border-top: 1px solid #26201A; font-size: 14px; font-style: italic; font-weight: 500; display: none; }
+    #tripSummary {
+      margin-top: 12px; padding-top: 8px; border-top: 1px solid #26201A;
+      font-size: 14px; font-style: italic; font-weight: 500; display: none;
+      line-height: 1.45;
+    }
+    body.night #tripSummary { border-top-color: #E6DFD1; }
     #gmapsLink { display: none; margin-top: 8px; width: 100%; box-sizing: border-box; }
     .hidden { display: none !important; }
     #err {
@@ -192,6 +197,8 @@
 
     var mapReady = false;
     var userCoords = null;
+    var currentMph = 0;
+    var activeRoute = null; // { miles, durationSec, gallons, fuelStops }
     var is3D = false;
 
     function toggleNight() {
@@ -239,10 +246,41 @@
       return dirs[Math.round(deg / 45) % 8];
     }
 
+    function formatClockTime(secondsFromNow) {
+      var d = new Date(Date.now() + secondsFromNow * 1000);
+      var hrs = d.getHours();
+      var mins = d.getMinutes();
+      var ampm = hrs >= 12 ? 'PM' : 'AM';
+      hrs = hrs % 12 || 12;
+      return hrs + ':' + (mins < 10 ? '0' : '') + mins + ' ' + ampm;
+    }
+
+    function formatDuration(s) {
+      var m = Math.round(s / 60), h = Math.floor(m / 60);
+      return h > 0 ? h + ' hr ' + (m % 60) + ' min' : m + ' min';
+    }
+
+    function updateTripSummary() {
+      if (!activeRoute) return;
+      var stdEta = formatClockTime(activeRoute.durationSec);
+      var html = formatDuration(activeRoute.durationSec) + ' (ETA ' + stdEta + ') · ' +
+                 activeRoute.miles.toFixed(1) + ' mi · ~' + activeRoute.gallons + ' gal (' +
+                 activeRoute.fuelStops + ' gas stop' + (activeRoute.fuelStops === 1 ? '' : 's') + ')';
+
+      if (currentMph >= 5) {
+        var speedSec = (activeRoute.miles / currentMph) * 3600;
+        var speedEta = formatClockTime(speedSec);
+        html += '<br>At ' + currentMph + ' MPH: ' + formatDuration(speedSec) + ' (ETA ' + speedEta + ')';
+      }
+      tripSummary.innerHTML = html;
+      tripSummary.style.display = 'block';
+    }
+
     geolocate.on('geolocate', function(pos) {
       userCoords = { lon: pos.coords.longitude, lat: pos.coords.latitude };
-      var mph = pos.coords.speed && pos.coords.speed > 0 ? Math.round(pos.coords.speed * 2.23694) : 0;
-      document.getElementById('speedBox').textContent = mph + ' MPH · ' + bearingToCompass(pos.coords.heading);
+      currentMph = pos.coords.speed && pos.coords.speed > 0 ? Math.round(pos.coords.speed * 2.23694) : 0;
+      document.getElementById('speedBox').textContent = currentMph + ' MPH · ' + bearingToCompass(pos.coords.heading);
+      if (activeRoute) updateTripSummary();
     });
 
     map.addControl(geolocate);
@@ -362,6 +400,7 @@
     addStop('', false);
 
     function clearRoute() {
+      activeRoute = null;
       routeMarkers.forEach(function(m) { m.remove(); }); routeMarkers = [];
       if (map.getLayer('route-line')) map.removeLayer('route-line');
       if (map.getSource('route')) map.removeSource('route');
@@ -379,11 +418,6 @@
       throw new Error('Not found: ' + q);
     }
 
-    function formatDuration(s) {
-      var m = Math.round(s / 60), h = Math.floor(m / 60);
-      return h > 0 ? h + ' hr ' + (m % 60) + ' min' : m + ' min';
-    }
-
     function buildGoogleMapsUrl(coords) {
       var url = 'https://www.google.com/maps/dir/?api=1&origin=' + coords[0].lat + ',' + coords[0].lon + '&destination=' + coords[coords.length - 1].lat + ',' + coords[coords.length - 1].lon + '&travelmode=driving';
       if (coords.length > 2) url += '&waypoints=' + encodeURIComponent(coords.slice(1, -1).map(function(c) { return c.lat + ',' + c.lon; }).join('|'));
@@ -394,6 +428,7 @@
       var inputs = Array.from(stopsContainer.querySelectorAll('.stop-input')).filter(function(el) { return el.value.trim().length > 0; });
       if (!inputs.length) return;
       document.querySelectorAll('.suggestions').forEach(function(s) { s.classList.remove('show'); });
+      activeRoute = null;
       tripSummary.style.display = 'block'; tripSummary.textContent = 'Calculating...'; gmapsLink.style.display = 'none';
       routeMarkers.forEach(function(m) { m.remove(); }); routeMarkers = [];
       if (map.getLayer('route-line')) map.removeLayer('route-line');
@@ -417,7 +452,13 @@
         var bounds = new maplibregl.LngLatBounds();
         route.geometry.coordinates.forEach(function(c) { bounds.extend(c); });
         map.fitBounds(bounds, { padding: 60 });
-        tripSummary.textContent = formatDuration(route.duration) + ' · ' + milesNum.toFixed(1) + ' mi · ~' + (milesNum / mpg).toFixed(1) + ' gal (' + fuelStops + ' gas stop' + (fuelStops === 1 ? '' : 's') + ')';
+        activeRoute = {
+          miles: milesNum,
+          durationSec: route.duration,
+          gallons: (milesNum / mpg).toFixed(1),
+          fuelStops: fuelStops
+        };
+        updateTripSummary();
         gmapsLink.href = buildGoogleMapsUrl(coords); gmapsLink.style.display = 'block';
       } catch (e) { tripSummary.textContent = e.message; }
     }
