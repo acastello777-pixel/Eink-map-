@@ -5,27 +5,31 @@
   <title>E-Ink Map</title>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #F4F2EC;
-      --fg: #1A1A1A;
-      --map-filter: grayscale(100%) contrast(1.15) brightness(1.03) sepia(8%);
+      --bg: #EFE9DC;
+      --fg: #26201A;
+      --muted: rgba(38, 32, 26, 0.65);
+      --map-filter: grayscale(100%) sepia(22%) contrast(1.12) brightness(1.0);
     }
     body.night {
-      --bg: #1A1A1A;
-      --fg: #F4F2EC;
-      --map-filter: grayscale(100%) invert(92%) contrast(1.12) brightness(0.95) sepia(6%);
+      --bg: #1B1815;
+      --fg: #E6DFD1;
+      --muted: rgba(230, 223, 209, 0.65);
+      --map-filter: grayscale(100%) invert(90%) sepia(18%) contrast(1.08) brightness(0.92);
     }
     body, html {
       margin: 0; padding: 0; height: 100%;
       background: var(--bg); color: var(--fg);
       overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "EB Garamond", Georgia, "Times New Roman", serif;
     }
     #map {
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
       width: 100vw; height: 100vh;
+      z-index: 1;
       filter: var(--map-filter);
     }
     #drawCanvas {
@@ -38,67 +42,71 @@
     }
     #drawCanvas.active { pointer-events: auto; }
     .maplibregl-user-location-dot {
-      background-color: #1A1A1A !important;
-      box-shadow: 0 0 0 3px #F4F2EC !important;
+      background-color: #26201A !important;
+      box-shadow: 0 0 0 2px #EFE9DC !important;
     }
-    .maplibregl-user-location-dot::before { background-color: #1A1A1A !important; }
-    .maplibregl-user-location-accuracy-circle { background-color: rgba(26, 26, 26, 0.12) !important; }
+    .maplibregl-user-location-dot::before { background-color: #26201A !important; }
+    .maplibregl-user-location-accuracy-circle { background-color: rgba(38, 32, 26, 0.1) !important; }
     .maplibregl-ctrl-geolocate { display: none !important; }
 
     .eink-pin {
-      width: 26px; height: 26px;
+      width: 24px; height: 24px;
       background: var(--fg); color: var(--bg);
-      border: 2px solid var(--bg);
-      font-size: 13px; font-weight: 700;
+      border: 1px solid var(--bg);
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 12px; font-weight: 600;
       display: flex; align-items: center; justify-content: center;
       border-radius: 50%;
     }
 
-    /* Corner Controls */
     .top-left {
-      position: fixed; left: 16px; top: 16px;
-      display: flex; gap: 8px; z-index: 10;
+      position: fixed; left: 14px; top: 14px;
+      display: flex; gap: 6px; z-index: 10;
     }
     .top-right {
-      position: fixed; right: 16px; top: 16px;
-      display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 10;
+      position: fixed; right: 14px; top: 14px;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 6px; z-index: 10;
     }
     .speed-box {
       background: var(--bg); color: var(--fg);
-      border: 2px solid var(--fg);
-      padding: 6px 10px;
-      font-size: 13px; font-weight: 700;
-      letter-spacing: 0.4px;
+      border: 1px solid var(--fg);
+      padding: 6px 12px;
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 12px; font-weight: 500;
+      letter-spacing: 1.2px;
       white-space: nowrap;
     }
     .controls {
-      position: fixed; right: 16px; bottom: 32px;
-      display: flex; flex-direction: column; gap: 10px; z-index: 4;
+      position: fixed; right: 14px; bottom: 28px;
+      display: flex; flex-direction: column; gap: 8px; z-index: 4;
     }
     .draw-controls {
-      position: fixed; left: 16px; bottom: 32px;
-      display: flex; flex-direction: column; gap: 10px; z-index: 4;
+      position: fixed; left: 14px; bottom: 28px;
+      display: flex; flex-direction: column; gap: 8px; z-index: 4;
     }
     button.icon-btn {
-      width: 50px; height: 50px;
+      width: 46px; height: 46px;
       background: var(--bg); color: var(--fg);
-      border: 2px solid var(--fg);
-      font-size: 18px; font-weight: 700;
+      border: 1px solid var(--fg);
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 16px; font-weight: 500;
       cursor: pointer; border-radius: 0;
       display: flex; align-items: center; justify-content: center;
+      letter-spacing: 0.5px;
     }
     button.icon-btn:active, button.icon-btn.active-tool {
       background: var(--fg); color: var(--bg);
     }
 
-    /* Route / Trip Panel */
     #routePanel {
       position: fixed;
-      top: 74px; left: 16px; right: 16px;
+      top: 68px; left: 14px; right: 14px;
       max-width: 390px;
       background: var(--bg); color: var(--fg);
-      border: 2px solid var(--fg);
-      padding: 12px;
+      border: 1px solid var(--fg);
+      outline: 1px solid var(--fg);
+      outline-offset: -4px;
+      padding: 16px;
       z-index: 10;
       display: none;
       max-height: 70vh;
@@ -106,70 +114,81 @@
     }
     #routePanel.open { display: block; }
     .panel-title {
-      font-size: 14px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.5px; margin-bottom: 10px;
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 13px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 1.5px; margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--muted);
       display: flex; justify-content: space-between; align-items: center;
     }
     .stop-wrapper { position: relative; margin-bottom: 8px; }
     .stop-row { display: flex; gap: 6px; align-items: center; }
-    .stop-num { width: 20px; font-weight: 700; font-size: 13px; text-align: center; }
+    .stop-num {
+      width: 20px;
+      font-family: "Cinzel", Georgia, serif;
+      font-weight: 600; font-size: 12px; text-align: center;
+    }
     .stop-input, .fuel-input {
-      flex: 1; min-width: 0; padding: 8px 10px;
-      border: 2px solid var(--fg); background: var(--bg); color: var(--fg);
-      font-size: 14px; border-radius: 0; outline: none;
+      flex: 1; min-width: 0; padding: 7px 10px;
+      border: 1px solid var(--fg); background: var(--bg); color: var(--fg);
+      font-family: "EB Garamond", Georgia, serif;
+      font-size: 15px; border-radius: 0; outline: none;
     }
     .stop-mini-btn {
-      width: 34px; height: 34px;
+      width: 32px; height: 32px;
       background: var(--bg); color: var(--fg);
-      border: 2px solid var(--fg);
-      font-weight: 700; font-size: 14px;
+      border: 1px solid var(--fg);
+      font-family: "EB Garamond", Georgia, serif;
+      font-weight: 500; font-size: 15px;
       cursor: pointer; border-radius: 0; flex-shrink: 0;
     }
     .stop-mini-btn:active { background: var(--fg); color: var(--bg); }
 
     .fuel-row {
-      display: flex; gap: 8px; margin: 10px 0 6px; align-items: center;
-      font-size: 12px; font-weight: 700;
+      display: flex; gap: 8px; margin: 12px 0 8px; align-items: center;
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 10px; font-weight: 600; letter-spacing: 0.8px;
     }
-    .fuel-field { flex: 1; display: flex; flex-direction: column; gap: 3px; }
-    .fuel-input { padding: 6px 8px; font-size: 13px; }
+    .fuel-field { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .fuel-input { padding: 5px 8px; font-size: 14px; font-family: "EB Garamond", Georgia, serif; }
 
     .suggestions {
-      margin-left: 26px; border: 2px solid var(--fg); border-top: none;
+      margin-left: 26px; border: 1px solid var(--fg); border-top: none;
       background: var(--bg); display: none;
     }
     .suggestions.show { display: block; }
     .suggestion-item {
-      padding: 8px 10px; font-size: 13px; color: var(--fg);
-      border-bottom: 1px solid var(--fg); cursor: pointer;
+      padding: 7px 10px; font-size: 14px; color: var(--fg);
+      border-bottom: 1px solid var(--muted); cursor: pointer;
     }
     .suggestion-item:last-child { border-bottom: none; }
     .suggestion-item:active, .suggestion-item:hover { background: var(--fg); color: var(--bg); }
-    .sug-main { font-weight: 700; }
-    .sug-sub { font-size: 11px; opacity: 0.8; }
+    .sug-main { font-weight: 600; }
+    .sug-sub { font-size: 12px; font-style: italic; opacity: 0.85; }
 
-    .panel-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .panel-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
     .action-btn {
-      flex: 1; padding: 9px 10px;
+      flex: 1; padding: 8px 10px;
       background: var(--bg); color: var(--fg);
-      border: 2px solid var(--fg);
-      font-size: 12px; font-weight: 700;
+      border: 1px solid var(--fg);
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 11px; font-weight: 600; letter-spacing: 1px;
       cursor: pointer; border-radius: 0; text-transform: uppercase;
       text-align: center; text-decoration: none;
     }
     .action-btn.primary { background: var(--fg); color: var(--bg); }
     #tripSummary {
-      margin-top: 10px; padding-top: 8px; border-top: 2px solid var(--fg);
-      font-size: 13px; font-weight: 700; display: none;
+      margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--fg);
+      font-size: 14px; font-style: italic; font-weight: 500; display: none;
     }
     #gmapsLink {
       display: none; margin-top: 8px; width: 100%; box-sizing: border-box;
     }
     .hidden { display: none !important; }
     #err {
-      position: fixed; top: 72px; left: 16px; right: 16px;
+      position: fixed; top: 68px; left: 14px; right: 14px;
       background: var(--fg); color: var(--bg);
-      padding: 8px; font-family: monospace; font-size: 12px;
+      padding: 8px; font-family: "EB Garamond", Georgia, serif; font-size: 13px;
       z-index: 99; display: none;
     }
   </style>
@@ -179,23 +198,20 @@
   <div id="map"></div>
   <canvas id="drawCanvas"></canvas>
 
-  <!-- Top-left: Menu, Night Mode, Wake Lock -->
   <div class="top-left">
     <button id="routeToggleBtn" class="icon-btn" title="Trip Stops & Fuel" onclick="toggleRoutePanel()">☰</button>
     <button id="nightBtn" class="icon-btn" title="Night E-Ink Mode" onclick="toggleNight()">◐</button>
     <button id="wakeBtn" class="icon-btn" title="Keep Screen Awake" onclick="toggleWakeLock()">☀</button>
   </div>
 
-  <!-- Top-right: Live Speed & Compass -->
   <div class="top-right">
     <div id="speedBox" class="speed-box">0 MPH · --</div>
   </div>
 
-  <!-- Collapsible Address / Multi-Stop / Fuel Panel -->
   <div id="routePanel">
     <div class="panel-title">
-      <span>Trip Stops</span>
-      <span style="font-size:11px;font-weight:400;">Standard Drive Time</span>
+      <span>Itinerary</span>
+      <span style="font-family:'EB Garamond',serif;font-size:12px;font-style:italic;letter-spacing:0;text-transform:none;font-weight:400;">Standard Drive</span>
     </div>
     <div id="stopsContainer"></div>
     <div class="fuel-row">
@@ -217,7 +233,6 @@
     <a id="gmapsLink" class="action-btn primary" target="_blank" rel="noopener">Open in Google Maps ↗</a>
   </div>
 
-  <!-- Bottom-left: Geo-Anchored Pencil Controls -->
   <div class="draw-controls">
     <button id="clearBtn" class="icon-btn hidden" title="Clear all sketches" onclick="clearCanvas()">✕</button>
     <button id="undoBtn" class="icon-btn hidden" title="Undo last stroke" onclick="undoStroke()">↩</button>
@@ -225,7 +240,6 @@
     <button id="drawBtn" class="icon-btn" title="Geo-anchored pencil draw" onclick="toggleDraw()">✎</button>
   </div>
 
-  <!-- Bottom-right: Map Controls -->
   <div class="controls">
     <button id="btn3d" class="icon-btn" onclick="toggle3D()">3D</button>
     <button class="icon-btn" onclick="map.zoomIn()">+</button>
@@ -242,21 +256,22 @@
     }
     window.onerror = (m, s, l) => showErr('JS Error line ' + l + ': ' + m);
 
-    // --- Offline Tile Cache (Cache API) ---
+    let mapReady = false;
+    let userCoords = null;
+    let is3D = false;
+
     if ('caches' in window) {
       caches.open('eink-map-cache-v1').then(cache => {
         cache.add('https://tiles.openfreemap.org/styles/positron').catch(() => {});
       }).catch(() => {});
     }
 
-    // --- Night E-Ink Mode ---
     function toggleNight() {
       const isNight = document.body.classList.toggle('night');
       document.getElementById('nightBtn').classList.toggle('active-tool', isNight);
       renderStrokes();
     }
 
-    // --- Keep Screen Awake (Wake Lock API) ---
     let wakeLock = null;
     async function toggleWakeLock() {
       const btn = document.getElementById('wakeBtn');
@@ -281,9 +296,6 @@
         showErr('Could not lock screen awake');
       }
     }
-
-    let userCoords = null;
-    let is3D = false;
 
     const map = new maplibregl.Map({
       container: 'map',
@@ -320,7 +332,18 @@
     map.addControl(geolocate);
 
     map.on('load', () => {
+      mapReady = true;
       map.resize();
+      // Gently warm map text labels toward dark sepia ink
+      try {
+        const layers = map.getStyle().layers || [];
+        layers.forEach(layer => {
+          if (layer.type === 'symbol' && layer.layout && layer.layout['text-field']) {
+            map.setPaintProperty(layer.id, 'text-color', '#2A241E');
+            map.setPaintProperty(layer.id, 'text-halo-color', '#EFE9DC');
+          }
+        });
+      } catch (e) {}
       geolocate.trigger();
     });
 
@@ -347,7 +370,7 @@
           type: 'fill-extrusion',
           minzoom: 14,
           paint: {
-            'fill-extrusion-color': '#DCDAD3',
+            'fill-extrusion-color': '#DCD5C7',
             'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 10],
             'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0],
             'fill-extrusion-opacity': 0.92
@@ -359,6 +382,7 @@
     }
 
     function toggle3D() {
+      if (!mapReady) return;
       is3D = !is3D;
       document.getElementById('btn3d').classList.toggle('active-tool', is3D);
       if (is3D && ensure3DBuildings()) {
@@ -374,7 +398,6 @@
       });
     }
 
-    // --- Trip Stops, Autocomplete, Fuel Estimator & Google Maps Handoff ---
     let routeMarkers = [];
     const stopsContainer = document.getElementById('stopsContainer');
     const tripSummary = document.getElementById('tripSummary');
@@ -510,30 +533,4 @@
       }
       const nRes = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(query));
       const nData = await nRes.json();
-      if (nData && nData.length > 0) {
-        return { lon: parseFloat(nData[0].lon), lat: parseFloat(nData[0].lat) };
-      }
-      throw new Error('Not found: ' + query);
-    }
-
-    function formatDuration(seconds) {
-      const totalMins = Math.round(seconds / 60);
-      const hrs = Math.floor(totalMins / 60);
-      const mins = totalMins % 60;
-      return hrs > 0 ? hrs + ' hr ' + mins + ' min' : mins + ' min';
-    }
-
-    function buildGoogleMapsUrl(coords) {
-      const origin = coords[0].lat + ',' + coords[0].lon;
-      const dest = coords[coords.length - 1].lat + ',' + coords[coords.length - 1].lon;
-      let url = 'https://www.google.com/maps/dir/?api=1&origin=' + origin + '&destination=' + dest + '&travelmode=driving';
-      if (coords.length > 2) {
-        const wp = coords.slice(1, -1).map(c => c.lat + ',' + c.lon).join('|');
-        url += '&waypoints=' + encodeURIComponent(wp);
-      }
-      return url;
-    }
-
-    async function calculateRoute() {
-      const inputs = Array.from(stopsContainer.querySelectorAll('.stop-input'))
-        .filter(el => el.value.trim().length > 0);
+      if (nData && nData
