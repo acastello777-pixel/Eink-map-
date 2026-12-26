@@ -91,10 +91,16 @@
     }
 
     .poi-pin {
-      width: 22px; height: 22px; border-radius: 50%;
+      width: 24px; height: 24px; border-radius: 50%;
       background: #8E352D; color: #F4F0E8; border: 1.5px solid #F4F0E8;
       font-family: "Cinzel", Georgia, serif; font-size: 11px; font-weight: 700;
       display: flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .poi-pin.selected {
+      background: #2E2924;
+      transform: scale(1.25);
+      z-index: 5;
     }
 
     .top-left { position: fixed; left: 14px; top: 14px; display: flex; gap: 6px; z-index: 10; }
@@ -211,12 +217,33 @@
     body.night #routePanel { background: #1B1815; color: #E4DDD2; border-color: #E4DDD2; outline-color: #E4DDD2; }
     #routePanel.open { display: block; }
 
+    #routePanel.sheet-mode {
+      top: auto;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      max-width: none;
+      max-height: 36vh;
+      padding: 10px 12px;
+      z-index: 12;
+    }
+    #routePanel.sheet-mode .fuel-row,
+    #routePanel.sheet-mode .panel-actions,
+    #routePanel.sheet-mode #historySection,
+    #routePanel.sheet-mode #tripSummary,
+    #routePanel.sheet-mode #gmapsLink {
+      display: none !important;
+    }
+    #routePanel.sheet-mode .stop-wrapper { margin-bottom: 6px; }
+    #routePanel.sheet-mode .poi-list { max-height: 18vh; }
+
     .panel-title {
       font-family: "Cinzel", Georgia, serif; font-size: 13px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 1.8px; margin-bottom: 12px;
+      text-transform: uppercase; letter-spacing: 1.8px; margin-bottom: 10px;
       padding-bottom: 6px; border-bottom: 1px solid rgba(46,41,36,0.35);
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
     }
+    .panel-title-btns { display: flex; gap: 6px; align-items: center; }
     .voice-btn {
       background: transparent; color: inherit; border: 1px solid currentColor;
       font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 700;
@@ -255,7 +282,13 @@
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       padding: 6px 8px; border: 1px solid rgba(46,41,36,0.35); background: #F7F4EE; cursor: pointer;
     }
+    .poi-card.selected {
+      background: #2E2924;
+      color: #EFEBE2;
+      border-color: #2E2924;
+    }
     body.night .poi-card { background: #26221E; border-color: rgba(228,221,210,0.35); }
+    body.night .poi-card.selected { background: #E4DDD2; color: #1B1815; }
     .poi-name { font-size: 14px; font-weight: 600; }
     .poi-dist { font-family: "Cinzel", Georgia, serif; font-size: 11px; font-weight: 700; white-space: nowrap; }
 
@@ -354,7 +387,10 @@
   <div id="routePanel">
     <div class="panel-title">
       <span>Itinerary</span>
-      <button id="voiceBtn" class="voice-btn" onclick="toggleVoice()">Voice: Off</button>
+      <div class="panel-title-btns">
+        <button id="sheetToggleBtn" class="voice-btn hidden" onclick="toggleSheetMode()">Full</button>
+        <button id="voiceBtn" class="voice-btn" onclick="toggleVoice()">Voice: Off</button>
+      </div>
     </div>
     <div id="stopsContainer"></div>
     <div class="poi-bar">
@@ -426,6 +462,8 @@
     var etaBox = document.getElementById('etaBox');
 
     var poiMarkers = [];
+    var poiCards = [];
+    var selectedPoiIdx = -1;
     var activeStopInput = null;
 
     document.addEventListener('focusin', function(e) {
@@ -434,9 +472,36 @@
       }
     });
 
+    function setSheetMode(on) {
+      var panel = document.getElementById('routePanel');
+      var btn = document.getElementById('sheetToggleBtn');
+      panel.classList.toggle('sheet-mode', on);
+      btn.textContent = on ? 'Full' : 'Map';
+      if (poiMarkers.length) btn.classList.remove('hidden');
+      else btn.classList.add('hidden');
+    }
+
+    function toggleSheetMode() {
+      var panel = document.getElementById('routePanel');
+      setSheetMode(!panel.classList.contains('sheet-mode'));
+    }
+
     function clearPoiMarkers() {
       poiMarkers.forEach(function(m) { m.remove(); });
       poiMarkers = [];
+      poiCards = [];
+      selectedPoiIdx = -1;
+      setSheetMode(false);
+    }
+
+    function highlightPoi(idx) {
+      selectedPoiIdx = idx;
+      poiMarkers.forEach(function(m, i) {
+        m.getElement().classList.toggle('selected', i === idx);
+      });
+      poiCards.forEach(function(c, i) {
+        c.classList.toggle('selected', i === idx);
+      });
     }
 
     function detectCategoryQuery(q) {
@@ -517,11 +582,24 @@
           var card = document.createElement('div');
           card.className = 'poi-card';
           card.innerHTML = '<span class="poi-name">' + (idx + 1) + '. ' + poi.name + '</span><span class="poi-dist">' + poi.distMi.toFixed(1) + ' mi</span>';
-          card.onclick = function() { selectPoiOption(poi, inputEl); };
+          card.onclick = function() {
+            if (selectedPoiIdx === idx) {
+              selectPoiOption(poi, inputEl);
+            } else {
+              highlightPoi(idx);
+              map.easeTo({ center: [poi.lon, poi.lat], duration: 350 });
+            }
+          };
+          poiCards.push(card);
           listEl.appendChild(card);
         });
 
-        map.fitBounds(bounds, { padding: 80, pitch: 60, maxZoom: 14 });
+        setSheetMode(true);
+        map.fitBounds(bounds, {
+          padding: { top: 130, bottom: Math.round(window.innerHeight * 0.42), left: 45, right: 45 },
+          pitch: 60,
+          maxZoom: 14
+        });
       } catch (e) {
         listEl.innerHTML = '<div class="poi-card"><span class="poi-name">POI lookup failed—try again</span></div>';
       }
