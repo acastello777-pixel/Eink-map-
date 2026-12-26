@@ -12,6 +12,19 @@
       /* Gives the map that high-contrast warm Kindle/E-Ink paper look */
       filter: grayscale(100%) contrast(1.15) brightness(1.03) sepia(8%);
     }
+    /* Transparent drawing canvas layered over the live map */
+    #drawCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+      touch-action: none;
+    }
+    #drawCanvas.active {
+      pointer-events: auto;
+    }
     /* Turn MapLibre's default blue GPS dot into an E-Ink black dot */
     .maplibregl-user-location-dot {
       background-color: #1A1A1A !important;
@@ -27,21 +40,40 @@
     /* Flat E-Ink Buttons */
     .controls {
       position: fixed; right: 16px; bottom: 32px;
-      display: flex; flex-direction: column; gap: 10px; z-index: 3;
+      display: flex; flex-direction: column; gap: 10px; z-index: 4;
+    }
+    .draw-controls {
+      position: fixed; left: 16px; bottom: 32px;
+      display: flex; flex-direction: column; gap: 10px; z-index: 4;
     }
     button {
       width: 52px; height: 52px;
       background: #F4F2EC; color: #1A1A1A;
       border: 2px solid #1A1A1A;
-      font-size: 24px; font-weight: 700;
+      font-size: 20px; font-weight: 700;
       cursor: pointer; border-radius: 0;
+      display: flex; align-items: center; justify-content: center;
     }
-    button:active { background: #1A1A1A; color: #F4F2EC; }
+    button:active, button.active-tool {
+      background: #1A1A1A; color: #F4F2EC;
+    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <div id="map"></div>
+  <canvas id="drawCanvas"></canvas>
+
+  <!-- Left-side Pencil & Screenshot tools -->
+  <div class="draw-controls">
+    <button id="clearBtn" class="hidden" title="Clear drawing" onclick="clearCanvas()">✕</button>
+    <button id="saveBtn" title="Save screenshot with drawing" onclick="saveScreenshot()">⤓</button>
+    <button id="drawBtn" title="Toggle pencil draw mode" onclick="toggleDraw()">✎</button>
+  </div>
+
+  <!-- Right-side Map controls -->
   <div class="controls">
+    <button id="btn3d" title="Toggle 3D buildings & tilt" onclick="toggle3D()">3D</button>
     <button onclick="map.zoomIn()">+</button>
     <button onclick="map.zoomOut()">−</button>
     <button onclick="geolocate.trigger()">◎</button>
@@ -51,9 +83,10 @@
     const map = new maplibregl.Map({
       container: 'map',
       style: 'https://tiles.openfreemap.org/styles/positron',
-      center: [-70.8229, 43.0362],
-      zoom: 13,
-      attributionControl: false
+      center: [-98.5795, 39.8283], // Starts zoomed out on US until GPS locks
+      zoom: 3,
+      attributionControl: false,
+      preserveDrawingBuffer: true
     });
 
     const geolocate = new maplibregl.GeolocateControl({
@@ -65,9 +98,162 @@
 
     map.addControl(geolocate);
 
+    let is3D = false;
+
     map.on('load', () => {
+      // Find the OpenFreeMap vector source name dynamically for 3D buildings
+      const style = map.getStyle();
+      const vectorSource = Object.keys(style.sources).find(
+        key => style.sources[key].type === 'vector'
+      );
+
+      if (vectorSource) {
+        // Place 3D buildings below street labels so text stays readable
+        const layers = style.layers;
+        let labelLayerId;
+        for (let i = 0; i < layers.length; i++) {
+          if (layers[i].type === 'symbol' && layers[i].layout && layers[i].layout['text-field']) {
+            labelLayerId = layers[i].id;
+            break;
+          }
+        }
+
+        map.addLayer(
+          {
+            id: '3d-buildings',
+            source: vectorSource,
+            'source-layer': 'building',
+            type: 'fill-extrusion',
+            minzoom: 14,
+            layout: {
+              visibility: 'none' // Starts flat; toggled on by 3D button
+            },
+            paint: {
+              'fill-extrusion-color': '#DCDAD3',
+              'fill-extrusion-height': [
+                'coalesce',
+                ['get', 'render_height'],
+                ['get', 'height'],
+                10
+              ],
+              'fill-extrusion-base': [
+                'coalesce',
+                ['get', 'render_min_height'],
+                ['get', 'min_height'],
+                0
+              ],
+              'fill-extrusion-opacity': 0.92
+            }
+          },
+          labelLayerId
+        );
+      }
+
       geolocate.trigger();
     });
-  </script>
-</body>
-</html>
+
+    function toggle3D() {
+      is3D = !is3D;
+      const btn3d = document.getElementById('btn3d');
+      btn3d.classList.toggle('active-tool', is3D);
+
+      if (map.getLayer('3d-buildings')) {
+        map.setLayoutProperty('3d-buildings', 'visibility', is3D ? 'visible' : 'none');
+      }
+
+      map.easeTo({
+        pitch: is3D ? 60 : 0,
+        bearing: is3D ? -15 : 0,
+        zoom: is3D && map.getZoom() < 15 ? 15.5 : map.getZoom(),
+        duration: 600
+      });
+    }
+
+    // --- Pencil / Graphite Drawing Tool ---
+    const canvas = document.getElementById('drawCanvas');
+    const ctx = canvas.getContext('2d');
+    const drawBtn = document.getElementById('drawBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    let isDrawMode = false;
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    function resizeCanvas() {
+      const temp = document.createElement('canvas');
+      temp.width = canvas.width;
+      temp.height = canvas.height;
+      if (canvas.width > 0 && canvas.height > 0) {
+        temp.getContext('2d').drawImage(canvas, 0, 0);
+      }
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      if (temp.width > 0 && temp.height > 0) {
+        ctx.drawImage(temp, 0, 0);
+      }
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function toggleDraw() {
+      isDrawMode = !isDrawMode;
+      canvas.classList.toggle('active', isDrawMode);
+      drawBtn.classList.toggle('active-tool', isDrawMode);
+      clearBtn.classList.toggle('hidden', !isDrawMode);
+    }
+
+    function clearCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function drawGraphite(x0, y0, x1, y1) {
+      const dist = Math.hypot(x1 - x0, y1 - y0);
+      const steps = Math.max(1, Math.floor(dist * 1.5));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = x0 + (x1 - x0) * t;
+        const y = y0 + (y1 - y0) * t;
+
+        for (let g = 0; g < 6; g++) {
+          const ox = (Math.random() - 0.5) * 3.8;
+          const oy = (Math.random() - 0.5) * 3.8;
+          const size = Math.random() * 1.6 + 0.5;
+          const alpha = Math.random() * 0.28 + 0.12;
+          ctx.fillStyle = `rgba(26, 26, 26, ${alpha})`;
+          ctx.fillRect(x + ox, y + oy, size, size);
+        }
+      }
+    }
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function startDraw(e) {
+      if (!isDrawMode) return;
+      e.preventDefault();
+      isDrawing = true;
+      const pos = getPos(e);
+      lastX = pos.x;
+      lastY = pos.y;
+      drawGraphite(lastX, lastY, lastX, lastY);
+    }
+
+    function moveDraw(e) {
+      if (!isDrawing || !isDrawMode) return;
+      e.preventDefault();
+      const pos = getPos(e);
+      drawGraphite(lastX, lastY, pos.x, pos.y);
+      lastX = pos.x;
+      lastY = pos.y;
+    }
+
+    function endDraw() {
+      isDrawing = false;
+    }
+
+    canvas.
