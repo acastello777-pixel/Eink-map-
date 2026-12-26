@@ -24,7 +24,7 @@
       filter: sepia(14%) saturate(0.55) contrast(1.0) brightness(1.02);
     }
     body.night #map {
-      filter: grayscale(100%) invert(90%) sepia(14%) contrast(1.05) brightness(0.92);
+      filter: grayscale(100%) invert(90%) sepia(14%) contrast(1.12) brightness(0.95);
     }
 
     #parchmentOverlay {
@@ -35,7 +35,7 @@
       background: radial-gradient(circle at center, rgba(244,240,232,0) 75%, rgba(60,50,40,0.06) 100%);
     }
     body.night #parchmentOverlay {
-      background: radial-gradient(circle at center, rgba(0,0,0,0) 60%, rgba(0,0,0,0.38) 100%);
+      background: radial-gradient(circle at center, rgba(0,0,0,0) 58%, rgba(0,0,0,0.42) 100%);
     }
 
     #drawCanvas {
@@ -60,6 +60,9 @@
       pointer-events: none;
       filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
     }
+    body.night .nav-chevron-wrap {
+      filter: drop-shadow(0 0 2px rgba(27,24,21,0.95)) drop-shadow(0 2px 5px rgba(0,0,0,0.7));
+    }
     .nav-chevron-svg {
       width: 30px;
       height: 30px;
@@ -74,7 +77,7 @@
       stroke-linejoin: miter;
     }
     body.night .nav-chevron-path {
-      fill: #C85A4F;
+      fill: #F2B84B;
       stroke: #1B1815;
     }
 
@@ -91,9 +94,15 @@
     .eink-pin {
       width: 24px; height: 24px;
       background: #2E2924; color: #F4F0E8;
-      border: 1px solid #F4F0E8;
+      border: 1.5px solid #F4F0E8;
       font-family: "Cinzel", Georgia, serif; font-size: 12px; font-weight: 600;
       display: flex; align-items: center; justify-content: center; border-radius: 50%;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.45);
+    }
+    body.night .eink-pin {
+      background: #F2B84B;
+      color: #1B1815;
+      border-color: #1B1815;
     }
 
     .poi-pin {
@@ -126,7 +135,7 @@
       font-size: 10px; font-weight: 600; letter-spacing: 0.9px; white-space: nowrap;
       box-shadow: 1px 1px 0 rgba(46,41,36,0.22);
     }
-    body.night .eta-box { background: #1B1815; color: #E4DDD2; border-color: #E4DDD2; box-shadow: none; }
+    body.night .eta-box { background: #1B1815; color: #F2B84B; border-color: #F2B84B; box-shadow: none; }
 
     #turnBanner {
       position: fixed;
@@ -164,7 +173,7 @@
       flex-shrink: 0;
       color: #8E352D;
     }
-    body.night .turn-arrow { color: #D47A71; }
+    body.night .turn-arrow { color: #F2B84B; }
     .turn-meta { min-width: 0; flex: 1; }
     .turn-dist {
       font-family: "Cinzel", Georgia, serif;
@@ -265,9 +274,9 @@
       white-space: nowrap;
     }
     body.night .poi-active-tag {
-      background: rgba(200,90,79,0.2);
-      color: #E59890;
-      border-color: rgba(229,152,144,0.35);
+      background: rgba(242,184,75,0.16);
+      color: #F2B84B;
+      border-color: rgba(242,184,75,0.4);
     }
     .panel-title-btns { display: flex; gap: 6px; align-items: center; }
     .voice-btn {
@@ -327,7 +336,7 @@
       color: inherit;
     }
     body.night .poi-card { border-bottom-color: rgba(228,221,210,0.16); }
-    body.night .poi-card.selected { background: rgba(228,221,210,0.1); }
+    body.night .poi-card.selected { box-shadow: inset 3px 0 0 #F2B84B; background: rgba(242,184,75,0.12); }
     .poi-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .poi-idx-pill {
       width: 20px; height: 20px; flex-shrink: 0;
@@ -337,6 +346,7 @@
     }
     .poi-card.selected .poi-idx-pill { background: #8E352D; color: #F4F0E8; }
     body.night .poi-idx-pill { background: rgba(228,221,210,0.15); color: #E4DDD2; }
+    body.night .poi-card.selected .poi-idx-pill { background: #F2B84B; color: #1B1815; }
     .poi-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .poi-dist { font-family: "Cinzel", Georgia, serif; font-size: 10px; font-weight: 700; white-space: nowrap; opacity: 0.72; }
 
@@ -394,6 +404,35 @@
       line-height: 1.45;
     }
     body.night #tripSummary { border-top-color: rgba(228,221,210,0.25); }
+    .stop-etas {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(46,41,36,0.22);
+      font-style: normal;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    body.night .stop-etas { border-top-color: rgba(228,221,210,0.22); }
+    .stop-eta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .stop-eta-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stop-eta-time {
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      color: #8E352D;
+    }
+    body.night .stop-eta-time { color: #F2B84B; }
     #gmapsLink { display: none; margin-top: 8px; width: 100%; box-sizing: border-box; }
     .hidden { display: none !important; }
     #err {
@@ -556,6 +595,45 @@
           : 0;
         freeDotSvg.style.transform = 'rotate(' + deg + 'deg)';
       }
+    }
+
+    function applyRouteLayerTheme() {
+      var isNight = document.body.classList.contains('night');
+      if (map.getLayer('route-line-casing')) {
+        map.setPaintProperty('route-line-casing', 'line-color', isNight ? '#1B1815' : '#F4F0E8');
+        map.setPaintProperty('route-line-casing', 'line-width', isNight ? 8.5 : 6.5);
+        map.setPaintProperty('route-line-casing', 'line-opacity', isNight ? 0.95 : 0.7);
+      }
+      if (map.getLayer('route-line')) {
+        map.setPaintProperty('route-line', 'line-color', isNight ? '#F2B84B' : '#8E352D');
+        map.setPaintProperty('route-line', 'line-width', isNight ? 5.2 : 3.8);
+        map.setPaintProperty('route-line', 'line-dasharray', isNight ? [1] : [2, 1.5]);
+      }
+    }
+
+    function apply3DBuildingTheme() {
+      if (!map.getLayer('3d-buildings')) return;
+      var isNight = document.body.classList.contains('night');
+      try {
+        map.setLight({
+          anchor: 'viewport',
+          color: isNight ? '#F2D7A6' : '#FFFDF8',
+          intensity: isNight ? 0.28 : 0.35,
+          position: [1.15, 210, 32]
+        });
+      } catch (e) {}
+      map.setPaintProperty('3d-buildings', 'fill-extrusion-color', isNight ? '#3B3631' : '#DFD8CC');
+      map.setPaintProperty('3d-buildings', 'fill-extrusion-opacity', [
+        'interpolate', ['linear'], ['zoom'],
+        14, 0,
+        15.2, isNight ? 0.72 : 0.85
+      ]);
+    }
+
+    function removeRouteLayers() {
+      if (map.getLayer('route-line')) map.removeLayer('route-line');
+      if (map.getLayer('route-line-casing')) map.removeLayer('route-line-casing');
+      if (map.getSource('route')) map.removeSource('route');
     }
 
     var poiMarkers = [];
@@ -866,6 +944,8 @@
     function toggleNight() {
       var isNight = document.body.classList.toggle('night');
       document.getElementById('nightBtn').classList.toggle('active-tool', isNight);
+      applyRouteLayerTheme();
+      apply3DBuildingTheme();
       renderStrokes();
     }
 
@@ -986,21 +1066,48 @@
       return h > 0 ? h + ' hr ' + (m % 60) + ' min' : m + ' min';
     }
 
+    function shortStopLabel(label, idx) {
+      var clean = (label || '').split(',')[0].trim();
+      return (idx + 1) + '. ' + (clean || 'Stop ' + (idx + 1));
+    }
+
     function updateTripSummary() {
       if (!activeRoute) {
         etaBox.style.display = 'none';
         return;
       }
+      var useLiveSpeed = currentMph >= 5 && routeStartsNearUser;
       var stdEta = formatClockTime(activeRoute.durationSec);
       var liveEta = stdEta;
       var html = formatDuration(activeRoute.durationSec) + ' (ETA ' + stdEta + ') · ' +
                  activeRoute.miles.toFixed(1) + ' mi · ~' + activeRoute.gallons + ' gal (' +
                  activeRoute.fuelStops + ' gas stop' + (activeRoute.fuelStops === 1 ? '' : 's') + ')';
-      if (currentMph >= 5 && routeStartsNearUser) {
+      if (useLiveSpeed) {
         var speedSec = (activeRoute.miles / currentMph) * 3600;
         liveEta = formatClockTime(speedSec);
         html += '<br>At ' + currentMph + ' MPH: ' + formatDuration(speedSec) + ' (ETA ' + liveEta + ')';
       }
+
+      if (activeRoute.legs && activeRoute.legs.length > 1) {
+        var cumSec = 0;
+        var rows = activeRoute.legs.map(function(leg, i) {
+          cumSec += leg.duration;
+          var legMiles = leg.distance / 1609.344;
+          var stdStopEta = formatClockTime(cumSec);
+          var timeText = stdStopEta;
+          if (useLiveSpeed) {
+            var liveStopSec = (activeRoute.miles > 0) ? (cumSec * (activeRoute.miles / currentMph) * 3600 / activeRoute.durationSec) : cumSec;
+            timeText += ' · ' + formatClockTime(liveStopSec) + ' @ ' + currentMph;
+          }
+          var stopName = activeRoute.stopLabels[i + 1] || ('Stop ' + (i + 2));
+          return '<div class="stop-eta-row">' +
+                   '<span class="stop-eta-label">' + shortStopLabel(stopName, i + 1) + ' (' + legMiles.toFixed(0) + ' mi)</span>' +
+                   '<span class="stop-eta-time">' + timeText + '</span>' +
+                 '</div>';
+        }).join('');
+        html += '<div class="stop-etas">' + rows + '</div>';
+      }
+
       tripSummary.innerHTML = html;
       tripSummary.style.display = 'block';
       etaBox.textContent = 'ETA ' + liveEta;
@@ -1087,6 +1194,7 @@
     function ensure3DBuildings() {
       if (map.getLayer('3d-buildings')) {
         map.setLayoutProperty('3d-buildings', 'visibility', 'visible');
+        apply3DBuildingTheme();
         return true;
       }
       var style = map.getStyle();
@@ -1106,6 +1214,8 @@
           'fill-extrusion-opacity': 0.85
         }
       }, labelLayerId);
+      map.setPaintProperty('3d-buildings', 'fill-extrusion-vertical-gradient', true);
+      apply3DBuildingTheme();
       return true;
     }
 
@@ -1225,8 +1335,7 @@
       etaBox.style.display = 'none';
       document.getElementById('turnBanner').classList.remove('active');
       routeMarkers.forEach(function(m) { m.remove(); }); routeMarkers = [];
-      if (map.getLayer('route-line')) map.removeLayer('route-line');
-      if (map.getSource('route')) map.removeSource('route');
+      removeRouteLayers();
       tripSummary.style.display = 'none'; gmapsLink.style.display = 'none';
       stopsContainer.innerHTML = ''; addStop('', true); addStop('', false);
     }
@@ -1267,10 +1376,10 @@
       document.getElementById('turnBanner').classList.remove('active');
       tripSummary.style.display = 'block'; tripSummary.textContent = 'Calculating...'; gmapsLink.style.display = 'none';
       routeMarkers.forEach(function(m) { m.remove(); }); routeMarkers = [];
-      if (map.getLayer('route-line')) map.removeLayer('route-line');
-      if (map.getSource('route')) map.removeSource('route');
+      removeRouteLayers();
       try {
         var coords = [];
+        var stopLabels = inputs.map(function(el) { return el.value.trim(); });
         for (var i = 0; i < inputs.length; i++) coords.push(await resolveStop(inputs[i]));
         coords.forEach(function(pt, idx) {
           var el = document.createElement('div'); el.className = 'eink-pin'; el.textContent = idx + 1;
@@ -1291,13 +1400,22 @@
           syncDotMode();
         }
         map.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry: route.geometry } });
-        map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#8E352D', 'line-width': 3.5, 'line-dasharray': [2, 1.5] } });
+        map.addLayer({ id: 'route-line-casing', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#F4F0E8', 'line-width': 6.5, 'line-opacity': 0.7 } });
+        map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#8E352D', 'line-width': 3.8, 'line-dasharray': [2, 1.5] } });
+        applyRouteLayerTheme();
         var bounds = new maplibregl.LngLatBounds();
         route.geometry.coordinates.forEach(function(c) { bounds.extend(c); });
         routeFitting = true;
         map.fitBounds(bounds, { padding: 75, pitch: 60 });
         map.once('moveend', function() { routeFitting = false; });
-        activeRoute = { miles: milesNum, durationSec: route.duration, gallons: (milesNum / mpg).toFixed(1), fuelStops: fuelStops };
+        activeRoute = {
+          miles: milesNum,
+          durationSec: route.duration,
+          gallons: (milesNum / mpg).toFixed(1),
+          fuelStops: fuelStops,
+          legs: route.legs || [],
+          stopLabels: stopLabels
+        };
         routeSteps = parseRouteSteps(route.legs);
         stepIndex = 0;
         updateTripSummary();
