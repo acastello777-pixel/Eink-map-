@@ -80,7 +80,7 @@
 
     #fixedCenterDot {
       position: fixed;
-      top: 72%; left: 50%;
+      top: 65%; left: 50%;
       width: 34px; height: 34px;
       margin-left: -17px; margin-top: -17px;
       z-index: 3;
@@ -452,7 +452,20 @@
     }
     window.onerror = function(m, s, l) { showErr('Error line ' + l + ': ' + m); };
 
+    var LAST_LOC_KEY = 'eink_last_coords_v1';
+    function getLastCoords() {
+      try {
+        var raw = JSON.parse(localStorage.getItem(LAST_LOC_KEY) || 'null');
+        if (raw && typeof raw.lon === 'number' && typeof raw.lat === 'number') return raw;
+      } catch (e) {}
+      return { lon: -71.4373, lat: 41.7798 };
+    }
+    function saveLastCoords(lon, lat) {
+      try { localStorage.setItem(LAST_LOC_KEY, JSON.stringify({ lon: lon, lat: lat })); } catch (e) {}
+    }
+
     var mapReady = false;
+    var hasInitialFix = false;
     var userCoords = null;
     var currentHeading = null;
     var currentMph = 0;
@@ -640,7 +653,7 @@
     }
 
     function followPadding() {
-      return { top: Math.round(window.innerHeight * 0.44), bottom: 0, left: 0, right: 0 };
+      return { top: Math.round(window.innerHeight * 0.30), bottom: 0, left: 0, right: 0 };
     }
 
     function syncDotMode() {
@@ -667,7 +680,7 @@
         var d = haversineMeters(lon, lat, px, py);
         if (d < bestDist) { bestDist = d; bestPt = [px, py]; }
       }
-      return bestDist <= 35 ? bestPt : [lon, lat];
+      return bestDist <= 18 ? bestPt : [lon, lat];
     }
 
     function toggleVoice() {
@@ -846,10 +859,11 @@
       }
     });
 
+    var initialCenter = getLastCoords();
     var map = new maplibregl.Map({
       container: 'map',
       style: 'https://tiles.openfreemap.org/styles/positron',
-      center: [-71.4373, 41.7798],
+      center: [initialCenter.lon, initialCenter.lat],
       zoom: 14,
       pitch: 60,
       bearing: -15,
@@ -934,6 +948,7 @@
     geolocate.on('geolocate', function(pos) {
       var lon = pos.coords.longitude, lat = pos.coords.latitude;
       userCoords = { lon: lon, lat: lat };
+      saveLastCoords(lon, lat);
       currentHeading = pos.coords.heading;
       currentMph = pos.coords.speed && pos.coords.speed > 0 ? Math.round(pos.coords.speed * 2.23694) : 0;
       document.getElementById('speedBox').textContent = currentMph + ' MPH · ' + bearingToCompass(pos.coords.heading);
@@ -953,6 +968,17 @@
       } else {
         freeDotMarker.setLngLat(snapped);
         updateChevronRotation();
+      }
+
+      if (!hasInitialFix) {
+        hasInitialFix = true;
+        var initOpts = { center: snapped, zoom: 14, pitch: 60 };
+        if (isFollowing) initOpts.padding = followPadding();
+        if (pos.coords.heading !== null && !isNaN(pos.coords.heading) && currentMph >= 5) {
+          initOpts.bearing = pos.coords.heading;
+        }
+        map.jumpTo(initOpts);
+        return;
       }
 
       if (isFollowing) {
