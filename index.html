@@ -415,7 +415,7 @@
 
   <div class="top-left">
     <button id="routeToggleBtn" class="icon-btn" onclick="toggleRoutePanel()">☰</button>
-    <button id="nightBtn" class="icon-btn" onclick="toggleNight()">◐</button>
+    <button id="nightBtn" class="icon-btn" title="Theme: Auto / Night / Day" onclick="toggleNight()">◐<span id="nightTag" class="btn-tag"></span></button>
     <button id="wakeBtn" class="icon-btn" title="Keep Screen Awake" onclick="toggleWakeLock()">
       <span id="wakeDot" class="wake-dot"></span>☀<span id="wakeTag" class="btn-tag"></span>
     </button>
@@ -520,6 +520,7 @@
 
     var LAST_LOC_KEY = 'eink_last_coords_v1';
     var TRIP_STATE_KEY = 'eink_trip_state_v1';
+    var THEME_KEY = 'eink_theme_mode_v1'; // 'auto' | 'night' | 'day'
 
     function getLastCoords() {
       try {
@@ -601,6 +602,50 @@
       var rise = calcSunEvent(now, lat, lon, true);
       var set = calcSunEvent(now, lat, lon, false);
       el.textContent = (!rise || !set) ? '☀ --:-- · ☾ --:--' : ('☀ ' + formatShortTime(rise) + ' · ☾ ' + formatShortTime(set));
+      checkAutoNight();
+    }
+
+    function getThemeMode() {
+      try { return localStorage.getItem(THEME_KEY) || 'auto'; } catch (e) { return 'auto'; }
+    }
+    function setThemeMode(mode) {
+      try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
+    }
+
+    function applyThemeState(shouldBeNight) {
+      var mode = getThemeMode();
+      var nightTag = document.getElementById('nightTag');
+      if (nightTag) nightTag.textContent = mode === 'auto' ? 'A' : (mode === 'night' ? 'N' : 'D');
+      var isNight = document.body.classList.contains('night');
+      document.getElementById('nightBtn').classList.toggle('active-tool', shouldBeNight);
+      if (isNight === shouldBeNight) return;
+      document.body.classList.toggle('night', shouldBeNight);
+      var metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', shouldBeNight ? '#14110E' : '#F4F0E8');
+      if (mapReady) {
+        applyMapTheme();
+        renderStrokes();
+      }
+    }
+
+    function checkAutoNight() {
+      var mode = getThemeMode();
+      if (mode === 'night') { applyThemeState(true); return; }
+      if (mode === 'day') { applyThemeState(false); return; }
+      var c = userCoords || getLastCoords();
+      var now = new Date();
+      var rise = calcSunEvent(now, c.lat, c.lon, true);
+      var set = calcSunEvent(now, c.lat, c.lon, false);
+      if (!rise || !set) return;
+      applyThemeState(now < rise || now >= set);
+    }
+
+    function toggleNight() {
+      var cur = getThemeMode();
+      var next = cur === 'auto' ? 'night' : (cur === 'night' ? 'day' : 'auto');
+      setThemeMode(next);
+      checkAutoNight();
+      showErr('Theme: ' + next.toUpperCase());
     }
 
     function niceRoundScale(meters, maxPx, metersPerPx) {
@@ -1149,13 +1194,6 @@
       document.getElementById('fsBtn').classList.toggle('active-tool', !!document.fullscreenElement);
     });
 
-    function toggleNight() {
-      var isNight = document.body.classList.toggle('night');
-      document.getElementById('nightBtn').classList.toggle('active-tool', isNight);
-      applyMapTheme();
-      renderStrokes();
-    }
-
     var wakeLock = null;
     var WAKE_KEY = 'eink_wake_wanted_v1';
     function getWakeWanted() { try { return localStorage.getItem(WAKE_KEY) === '1'; } catch (e) { return false; } }
@@ -1204,6 +1242,8 @@
 
     var initialCenter = getLastCoords();
     updateSunBox(initialCenter.lon, initialCenter.lat);
+    setInterval(checkAutoNight, 60000);
+
     var map = new maplibregl.Map({
       container: 'map',
       style: 'https://tiles.openfreemap.org/styles/positron',
@@ -1419,6 +1459,7 @@
       mapReady = true;
       map.resize();
       ensure3DBuildings();
+      checkAutoNight();
       applyMapTheme();
       updateScaleBar();
       geolocate.trigger();
