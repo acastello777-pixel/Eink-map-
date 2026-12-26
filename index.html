@@ -10,7 +10,7 @@
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       overflow: hidden;
-      background: #E0CEAE; color: #261D15;
+      background: #EFE5D1; color: #261D15;
       font-family: "EB Garamond", Georgia, "Times New Roman", serif;
     }
     body.night { background: #1B1713; color: #E4D7BE; }
@@ -19,28 +19,18 @@
       position: absolute;
       top: 0; left: 0; right: 0; bottom: 0;
       width: 100%; height: 100%;
-      /* Warm RDR2 sepia/parchment grade */
-      filter: sepia(52%) contrast(1.12) brightness(0.95) saturate(0.75);
+      filter: sepia(26%) contrast(1.03) brightness(1.01) saturate(0.75);
     }
     body.night #map {
       filter: grayscale(100%) invert(90%) sepia(24%) contrast(1.08) brightness(0.9);
     }
 
-    /* Subtle parchment paper texture + soft folio vignette */
     #parchmentOverlay {
       position: fixed;
       top: 0; left: 0; width: 100%; height: 100%;
       z-index: 1;
       pointer-events: none;
-      background:
-        radial-gradient(circle at center, rgba(224,206,174,0) 55%, rgba(82,58,34,0.28) 100%),
-        repeating-linear-gradient(
-          0deg,
-          rgba(70,50,30,0.025) 0px,
-          rgba(70,50,30,0.025) 1px,
-          transparent 1px,
-          transparent 4px
-        );
+      background: radial-gradient(circle at center, rgba(224,206,174,0) 70%, rgba(82,58,34,0.12) 100%);
     }
     body.night #parchmentOverlay {
       background: radial-gradient(circle at center, rgba(0,0,0,0) 55%, rgba(0,0,0,0.45) 100%);
@@ -54,7 +44,7 @@
     #drawCanvas.active { pointer-events: auto; }
 
     .maplibregl-user-location-dot {
-      background-color: #8B261D !important; /* RDR2 crimson marker */
+      background-color: #8B261D !important;
       box-shadow: 0 0 0 2px #E8D9BE, 0 0 0 3px #261D15 !important;
     }
     .maplibregl-user-location-dot::before { background-color: #8B261D !important; }
@@ -292,7 +282,6 @@
       attributionControl: false
     });
 
-    // Silently ignore transient tile fetch errors while driving
     map.on('error', function(e) {
       if (e && e.error && e.error.message && e.error.message.indexOf('Failed to fetch') === -1) {
         showErr('Map: ' + e.error.message);
@@ -377,16 +366,18 @@
         layers.forEach(function(layer) {
           var id = layer.id.toLowerCase();
           if (layer.type === 'background') {
-            map.setPaintProperty(layer.id, 'background-color', '#E6D6B8');
+            map.setPaintProperty(layer.id, 'background-color', '#EFE5D1');
           } else if (id.indexOf('water') !== -1 && layer.type === 'fill') {
-            map.setPaintProperty(layer.id, 'fill-color', '#A0A494'); // Muted olive-grey river
+            map.setPaintProperty(layer.id, 'fill-color', '#B8BAA9');
           } else if (id.indexOf('waterway') !== -1 && layer.type === 'line') {
-            map.setPaintProperty(layer.id, 'line-color', '#949888');
-          } else if (layer.type === 'line' && (id.indexOf('road') !== -1 || id.indexOf('highway') !== -1 || id.indexOf('motorway') !== -1 || id.indexOf('street') !== -1 || id.indexOf('trunk') !== -1)) {
-            map.setPaintProperty(layer.id, 'line-color', '#3A3128'); // Dark charcoal ink roads
+            map.setPaintProperty(layer.id, 'line-color', '#A6A898');
+          } else if (layer.type === 'line' && (id.indexOf('motorway') !== -1 || id.indexOf('trunk') !== -1)) {
+            map.setPaintProperty(layer.id, 'line-color', '#6B5D4D');
+          } else if (layer.type === 'line' && (id.indexOf('road') !== -1 || id.indexOf('highway') !== -1 || id.indexOf('street') !== -1)) {
+            map.setPaintProperty(layer.id, 'line-color', '#A69A88');
           } else if (layer.type === 'symbol' && layer.layout && layer.layout['text-field']) {
-            map.setPaintProperty(layer.id, 'text-color', '#261D15');
-            map.setPaintProperty(layer.id, 'text-halo-color', '#E6D6B8');
+            map.setPaintProperty(layer.id, 'text-color', '#3A3026');
+            map.setPaintProperty(layer.id, 'text-halo-color', '#EFE5D1');
           }
         });
       } catch (e) {}
