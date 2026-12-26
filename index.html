@@ -23,7 +23,6 @@
       width: 100%; height: 100%;
       filter: sepia(12%) saturate(0.75) contrast(1.02) brightness(1.0);
     }
-    /* Native MapLibre styling handles night mode now—no CSS invert washout */
     body.night #map { filter: none; }
 
     #parchmentOverlay {
@@ -563,11 +562,10 @@
 
     var routeSteps = [];
     var stepIndex = 0;
-    var voiceMode = 'off'; // 'off' | 'chime' | 'tts'
+    var voiceMode = 'off';
     var lastSpokenKey = '';
     var offRouteTicks = 0;
     var isRerouting = false;
-    var legStartDistanceLeft = 0;
 
     var freeDotMarker = null;
     var freeDotSvg = null;
@@ -619,13 +617,13 @@
             if (id.indexOf('casing') !== -1) {
               map.setPaintProperty(layer.id, 'line-color', isNight ? '#0E0B09' : '#D5CFC3');
             } else {
-              map.setPaintProperty(layer.id, 'line-color', isNight ? '#8C6233' : '#8E8478');
+              map.setPaintProperty(layer.id, 'line-color', isNight ? '#A6753C' : '#8E8478');
             }
           } else if (layer.type === 'line' && (id.indexOf('road') !== -1 || id.indexOf('highway') !== -1 || id.indexOf('street') !== -1 || id.indexOf('primary') !== -1 || id.indexOf('secondary') !== -1)) {
             if (id.indexOf('casing') !== -1) {
               map.setPaintProperty(layer.id, 'line-color', isNight ? '#120F0C' : '#DFDAD0');
             } else {
-              map.setPaintProperty(layer.id, 'line-color', isNight ? '#3D3126' : '#BDB6AA');
+              map.setPaintProperty(layer.id, 'line-color', isNight ? '#4F4032' : '#BDB6AA');
             }
           } else if (layer.type === 'symbol') {
             if (id.indexOf('shield') !== -1 || id.indexOf('ref') !== -1) {
@@ -663,16 +661,16 @@
       try {
         map.setLight({
           anchor: 'viewport',
-          color: isNight ? '#F2B862' : '#FFFDF8',
-          intensity: isNight ? 0.42 : 0.35,
+          color: isNight ? '#D6B78C' : '#FFFDF8',
+          intensity: isNight ? 0.22 : 0.35,
           position: [1.15, 215, 34]
         });
       } catch (e) {}
-      map.setPaintProperty('3d-buildings', 'fill-extrusion-color', isNight ? '#33271D' : '#DFD8CC');
+      map.setPaintProperty('3d-buildings', 'fill-extrusion-color', isNight ? '#211C18' : '#DFD8CC');
       map.setPaintProperty('3d-buildings', 'fill-extrusion-opacity', [
         'interpolate', ['linear'], ['zoom'],
         14, 0,
-        15.2, isNight ? 0.88 : 0.85
+        15.2, isNight ? 0.68 : 0.85
       ]);
     }
 
@@ -755,7 +753,7 @@
       var center = userCoords || map.getCenter();
       var lon = center.lon !== undefined ? center.lon : center.lng;
       var lat = center.lat;
-      var radiusMeters = 24140; // ~15 mi lookahead
+      var radiusMeters = 24140;
 
       clearPoiMarkers();
       listEl.classList.add('show');
@@ -787,7 +785,6 @@
           return { name: name, lon: pLon, lat: pLat, distMi: distMi, onRoute: routeDistM < 600 };
         }).filter(Boolean);
 
-        // Prioritize stations along the active route
         items.sort(function(a, b) {
           if (a.onRoute !== b.onRoute) return a.onRoute ? -1 : 1;
           return a.distMi - b.distMi;
@@ -1214,7 +1211,6 @@
       currentMph = pos.coords.speed && pos.coords.speed > 0 ? Math.round(pos.coords.speed * 2.23694) : 0;
       document.getElementById('speedBox').textContent = currentMph + ' MPH · ' + bearingToCompass(pos.coords.heading);
 
-      // Off-route auto-rerouting check
       if (routeStartsNearUser && routeCoordsLine && routeCoordsLine.length > 1 && !isRerouting) {
         var offDist = distanceToPolylineMeters(lon, lat, routeCoordsLine);
         if (offDist > 75) {
