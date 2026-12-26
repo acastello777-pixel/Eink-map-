@@ -182,12 +182,10 @@
   <div id="map"></div>
   <canvas id="drawCanvas"></canvas>
 
-  <!-- Top-left Route Toggle Button -->
   <div class="top-left">
     <button id="routeToggleBtn" class="icon-btn" title="Addresses & Trip Estimate" onclick="toggleRoutePanel()">☰</button>
   </div>
 
-  <!-- Collapsible Address / Multi-Stop Panel -->
   <div id="routePanel">
     <div class="panel-title">
       <span>Trip Stops</span>
@@ -202,13 +200,11 @@
     <div id="tripSummary"></div>
   </div>
 
-  <!-- Bottom-left Pencil Draw Controls -->
   <div class="draw-controls">
     <button id="clearBtn" class="icon-btn hidden" onclick="clearCanvas()">✕</button>
     <button id="drawBtn" class="icon-btn" onclick="toggleDraw()">✎</button>
   </div>
 
-  <!-- Bottom-right Map Controls -->
   <div class="controls">
     <button id="btn3d" class="icon-btn" onclick="toggle3D()">3D</button>
     <button class="icon-btn" onclick="map.zoomIn()">+</button>
@@ -221,9 +217,8 @@
       const el = document.getElementById('err');
       el.style.display = 'block';
       el.textContent = msg;
-      setTimeout(() => { el.style.display = 'none'; }, 5000);
     }
-    window.onerror = (m) => showErr('JS Error: ' + m);
+    window.onerror = (m, s, l) => showErr('JS Error line ' + l + ': ' + m);
 
     let userCoords = null;
 
@@ -236,7 +231,7 @@
     });
 
     map.on('error', (e) => {
-      if (e && e.error && e.error.message) showErr('Map: ' + e.error.message);
+      if (e && e.error && e.error.message) showErr('Map Error: ' + e.error.message);
     });
 
     const geolocate = new maplibregl.GeolocateControl({
@@ -253,40 +248,41 @@
     map.addControl(geolocate);
 
     let is3D = false;
+
     map.on('load', () => {
-      try {
-        const style = map.getStyle();
-        const vectorSource = Object.keys(style.sources).find(
-          key => style.sources[key].type === 'vector'
-        );
-        if (vectorSource) {
-          const layers = style.layers;
-          let labelLayerId;
-          for (let i = 0; i < layers.length; i++) {
-            if (layers[i].type === 'symbol' && layers[i].layout && layers[i].layout['text-field']) {
-              labelLayerId = layers[i].id;
-              break;
-            }
+      const style = map.getStyle();
+      const vectorSource = style && style.sources
+        ? Object.keys(style.sources).find(k => style.sources[k].type === 'vector')
+        : null;
+
+      if (vectorSource && !map.getLayer('3d-buildings')) {
+        const layers = style.layers || [];
+        let labelLayerId;
+        for (let i = 0; i < layers.length; i++) {
+          if (layers[i].type === 'symbol' && layers[i].layout && layers[i].layout['text-field']) {
+            labelLayerId = layers[i].id;
+            break;
           }
-          map.addLayer(
-            {
-              id: '3d-buildings',
-              source: vectorSource,
-              'source-layer': 'building',
-              type: 'fill-extrusion',
-              minzoom: 14,
-              layout: { visibility: 'none' },
-              paint: {
-                'fill-extrusion-color': '#DCDAD3',
-                'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 10],
-                'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0],
-                'fill-extrusion-opacity': 0.92
-              }
-            },
-            labelLayerId
-          );
         }
-      } catch (e) {}
+        map.addLayer(
+          {
+            id: '3d-buildings',
+            source: vectorSource,
+            'source-layer': 'building',
+            type: 'fill-extrusion',
+            minzoom: 14,
+            layout: { visibility: 'none' },
+            paint: {
+              'fill-extrusion-color': '#DCDAD3',
+              'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 10],
+              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0],
+              'fill-extrusion-opacity': 0.92
+            }
+          },
+          labelLayerId
+        );
+      }
+
       geolocate.trigger();
     });
 
@@ -304,7 +300,6 @@
       });
     }
 
-    // --- Place Autocomplete & Multi-Stop Route Estimator ---
     let routeMarkers = [];
     const stopsContainer = document.getElementById('stopsContainer');
     const tripSummary = document.getElementById('tripSummary');
@@ -543,7 +538,6 @@
       }
     }
 
-    // --- Pencil / Graphite Drawing Tool (Single-finger only) ---
     const canvas = document.getElementById('drawCanvas');
     const ctx = canvas.getContext('2d');
     let isDrawMode = false, isDrawing = false, lastX = 0, lastY = 0;
@@ -597,4 +591,18 @@
       const p = getPos(e);
       lastX = p.x; lastY = p.y;
       drawGraphite(lastX, lastY, lastX, lastY);
-    }, { passive: fa
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (!isDrawing || !isDrawMode) return;
+      if (e.touches.length > 1) {
+        isDrawing = false;
+        return;
+      }
+      e.preventDefault();
+      const p = getPos(e);
+      drawGraphite(lastX, lastY, p.x, p.y);
+      lastX = p.x; lastY = p.y;
+    }, { passive: false });
+
+    window.add
