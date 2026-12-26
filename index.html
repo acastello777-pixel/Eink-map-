@@ -246,7 +246,7 @@
       el.style.display = 'block';
       el.textContent = msg;
       clearTimeout(errTimer);
-      errTimer = setTimeout(function() { el.style.display = 'none'; }, 5000);
+      errTimer = setTimeout(function() { el.style.display = 'none'; }, 4000);
     }
     window.onerror = function(m, s, l) { showErr('Error line ' + l + ': ' + m); };
 
@@ -291,32 +291,9 @@
       } catch (e) { showErr('Could not lock screen awake'); }
     }
 
-    // Ultra-reliable CartoDB Positron raster tiles (always loads fast on mobile)
     var map = new maplibregl.Map({
       container: 'map',
-      style: {
-        version: 8,
-        sources: {
-          'carto-light': {
-            type: 'raster',
-            tiles: [
-              'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png',
-              'https://b.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png',
-              'https://c.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png'
-            ],
-            tileSize: 256
-          }
-        },
-        layers: [
-          {
-            id: 'carto-layer',
-            type: 'raster',
-            source: 'carto-light',
-            minzoom: 0,
-            maxzoom: 20
-          }
-        ]
-      },
+      style: 'https://tiles.openfreemap.org/styles/positron',
       center: [-71.3824, 41.8787],
       zoom: 12,
       attributionControl: false
@@ -400,233 +377,69 @@
 
     map.addControl(geolocate);
 
+    function applyRDR2Theme() {
+      try {
+        var layers = map.getStyle().layers || [];
+        layers.forEach(function(layer) {
+          var id = layer.id.toLowerCase();
+          if (layer.type === 'background') {
+            map.setPaintProperty(layer.id, 'background-color', '#EFE5D1');
+          } else if (id.indexOf('water') !== -1 && layer.type === 'fill') {
+            map.setPaintProperty(layer.id, 'fill-color', '#B8BAA9');
+          } else if (id.indexOf('waterway') !== -1 && layer.type === 'line') {
+            map.setPaintProperty(layer.id, 'line-color', '#A6A898');
+          } else if (layer.type === 'line' && (id.indexOf('motorway') !== -1 || id.indexOf('trunk') !== -1)) {
+            map.setPaintProperty(layer.id, 'line-color', '#6B5D4D');
+          } else if (layer.type === 'line' && (id.indexOf('road') !== -1 || id.indexOf('highway') !== -1 || id.indexOf('street') !== -1)) {
+            map.setPaintProperty(layer.id, 'line-color', '#A69A88');
+          } else if (layer.type === 'symbol' && layer.layout && layer.layout['text-field']) {
+            map.setPaintProperty(layer.id, 'text-color', '#3A3026');
+            map.setPaintProperty(layer.id, 'text-halo-color', '#EFE5D1');
+          }
+        });
+      } catch (e) {}
+    }
+
     map.on('load', function() {
       mapReady = true;
       map.resize();
+      applyRDR2Theme();
       geolocate.trigger();
     });
+
+    function ensure3DBuildings() {
+      if (map.getLayer('3d-buildings')) return true;
+      var style = map.getStyle();
+      var vectorSource = style && style.sources ? Object.keys(style.sources).find(function(k) { return style.sources[k].type === 'vector'; }) : null;
+      if (!vectorSource) return false;
+      var layers = style.layers || [];
+      var labelLayerId;
+      for (var i = 0; i < layers.length; i++) {
+        if (layers[i].type === 'symbol' && layers[i].layout && layers[i].layout['text-field']) { labelLayerId = layers[i].id; break; }
+      }
+      map.addLayer({
+        id: '3d-buildings', source: vectorSource, 'source-layer': 'building', type: 'fill-extrusion', minzoom: 14,
+        paint: {
+          'fill-extrusion-color': '#CBB99B',
+          'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 10],
+          'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0],
+          'fill-extrusion-opacity': 0.92
+        }
+      }, labelLayerId);
+      return true;
+    }
 
     function toggle3D() {
       if (!mapReady) return;
       is3D = !is3D;
       document.getElementById('btn3d').classList.toggle('active-tool', is3D);
-      map.easeTo({ pitch: is3D ? 55 : 0, bearing: is3D ? -15 : 0, duration: 500 });
+      if (is3D && ensure3DBuildings()) map.setLayoutProperty('3d-buildings', 'visibility', 'visible');
+      else if (map.getLayer('3d-buildings')) map.setLayoutProperty('3d-buildings', 'visibility', 'none');
+      map.easeTo({ pitch: is3D ? 60 : 0, bearing: is3D ? -15 : 0, zoom: is3D && map.getZoom() < 15 ? 15.5 : map.getZoom(), duration: 600 });
     }
 
     var HISTORY_KEY = 'eink_map_history_v1';
     function getHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch (e) { return []; } }
     function saveToHistory(label, lon, lat) {
       if (!label || label === 'My Current Location') return;
-      var list = getHistory().filter(function(item) { return item.label !== label; });
-      list.unshift({ label: label, lon: lon, lat: lat });
-      if (list.length > 10) list = list.slice(0, 10);
-      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
-      renderHistory();
-    }
-    function clearHistory() { try { localStorage.removeItem(HISTORY_KEY); } catch (e) {} renderHistory(); }
-    function renderHistory() {
-      var list = getHistory(), sec = document.getElementById('historySection'), container = document.getElementById('historyList');
-      container.innerHTML = '';
-      if (!list.length) { sec.style.display = 'none'; return; }
-      sec.style.display = 'block';
-      list.forEach(function(item) {
-        var div = document.createElement('div'); div.className = 'history-item'; div.textContent = item.label;
-        div.onclick = function() { fillStopFromHistory(item); };
-        container.appendChild(div);
-      });
-    }
-    function fillStopFromHistory(item) {
-      var inputs = Array.from(stopsContainer.querySelectorAll('.stop-input'));
-      var target = inputs.find(function(el) { return !el.value.trim(); }) || inputs[inputs.length - 1];
-      if (!target) return;
-      target.value = item.label;
-      if (item.lon !== undefined && item.lat !== undefined) { target.dataset.lon = item.lon; target.dataset.lat = item.lat; }
-    }
-
-    var routeMarkers = [];
-    var stopsContainer = document.getElementById('stopsContainer');
-    var tripSummary = document.getElementById('tripSummary');
-    var gmapsLink = document.getElementById('gmapsLink');
-
-    function toggleRoutePanel() {
-      var panel = document.getElementById('routePanel');
-      var isOpen = panel.classList.toggle('open');
-      document.getElementById('routeToggleBtn').classList.toggle('active-tool', isOpen);
-      if (isOpen) renderHistory();
-    }
-
-    function addStop(value, showGpsBtn) {
-      var wrapper = document.createElement('div'); wrapper.className = 'stop-wrapper';
-      wrapper.innerHTML =
-        '<div class="stop-row">' +
-          '<div class="stop-num"></div>' +
-          '<input class="stop-input" type="text" placeholder="Place name or address..." value="' + (value || '') + '" autocomplete="off" />' +
-          (showGpsBtn ? '<button class="stop-mini-btn" onclick="useMyLocation(this)">◎</button>' : '') +
-          '<button class="stop-mini-btn" onclick="removeStop(this)">×</button>' +
-        '</div><div class="suggestions"></div>';
-      var input = wrapper.querySelector('.stop-input'), sugBox = wrapper.querySelector('.suggestions'), debounceTimer;
-      input.addEventListener('input', function() {
-        delete input.dataset.lon; delete input.dataset.lat; clearTimeout(debounceTimer);
-        var q = input.value.trim();
-        if (q.length < 3) { sugBox.classList.remove('show'); sugBox.innerHTML = ''; return; }
-        debounceTimer = setTimeout(function() { fetchSuggestions(q, input, sugBox); }, 300);
-      });
-      stopsContainer.appendChild(wrapper); renumberStops();
-    }
-
-    async function fetchSuggestions(query, input, sugBox) {
-      try {
-        var center = userCoords || map.getCenter(), lon = center.lon !== undefined ? center.lon : center.lng;
-        var data = await (await fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(query) + '&limit=4&lat=' + center.lat + '&lon=' + lon)).json();
-        sugBox.innerHTML = '';
-        if (!data.features || !data.features.length) { sugBox.classList.remove('show'); return; }
-        data.features.forEach(function(feat) {
-          var p = feat.properties, coords = feat.geometry.coordinates, name = p.name || p.street || query;
-          var sub = [p.housenumber, p.street, p.city, p.state, p.postcode].filter(Boolean).join(', ');
-          var fullLabel = sub && sub !== name ? name + ', ' + sub : name;
-          var item = document.createElement('div'); item.className = 'suggestion-item';
-          item.innerHTML = '<div class="sug-main">' + name + '</div>' + (sub ? '<div class="sug-sub">' + sub + '</div>' : '');
-          item.onclick = function() {
-            input.value = fullLabel; input.dataset.lon = coords[0]; input.dataset.lat = coords[1];
-            sugBox.classList.remove('show'); saveToHistory(fullLabel, coords[0], coords[1]);
-          };
-          sugBox.appendChild(item);
-        });
-        sugBox.classList.add('show');
-      } catch (e) {}
-    }
-
-    function useMyLocation(btn) {
-      var input = btn.parentElement.querySelector('.stop-input');
-      if (userCoords) { input.value = 'My Current Location'; input.dataset.lon = userCoords.lon; input.dataset.lat = userCoords.lat; }
-      else { geolocate.trigger(); showErr('Grabbing GPS... tap ◎ again'); }
-    }
-    function removeStop(btn) { if (stopsContainer.children.length <= 2) return; btn.closest('.stop-wrapper').remove(); renumberStops(); }
-    function renumberStops() { Array.from(stopsContainer.children).forEach(function(wrap, idx) { wrap.querySelector('.stop-num').textContent = idx + 1; }); }
-
-    addStop('', true); addStop('', false); renderHistory();
-
-    function clearRoute() {
-      activeRoute = null; routeMarkers.forEach(function(m) { m.remove(); }); routeMarkers = [];
-      if (map.getLayer('route-line')) map.removeLayer('route-line');
-      if (map.getSource('route')) map.removeSource('route');
-      tripSummary.style.display = 'none'; gmapsLink.style.display = 'none';
-      stopsContainer.innerHTML = ''; addStop('', true); addStop('', false);
-    }
-
-    async function resolveStop(input) {
-      if (input.dataset.lon && input.dataset.lat) {
-        var pt = { lon: parseFloat(input.dataset.lon), lat: parseFloat(input.dataset.lat) };
-        saveToHistory(input.value.trim(), pt.lon, pt.lat); return pt;
-      }
-      var q = input.value.trim(), c = userCoords || map.getCenter(), lon = c.lon !== undefined ? c.lon : c.lng;
-      var pData = await (await fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(q) + '&limit=1&lat=' + c.lat + '&lon=' + lon)).json();
-      if (pData.features && pData.features.length) {
-        var pt2 = { lon: pData.features[0].geometry.coordinates[0], lat: pData.features[0].geometry.coordinates[1] };
-        saveToHistory(q, pt2.lon, pt2.lat); return pt2;
-      }
-      var nData = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q))).json();
-      if (nData && nData.length) {
-        var pt3 = { lon: parseFloat(nData[0].lon), lat: parseFloat(nData[0].lat) };
-        saveToHistory(q, pt3.lon, pt3.lat); return pt3;
-      }
-      throw new Error('Not found: ' + q);
-    }
-
-    function buildGoogleMapsUrl(coords) {
-      var url = 'https://www.google.com/maps/dir/?api=1&origin=' + coords[0].lat + ',' + coords[0].lon + '&destination=' + coords[coords.length - 1].lat + ',' + coords[coords.length - 1].lon + '&travelmode=driving';
-      if (coords.length > 2) url += '&waypoints=' + encodeURIComponent(coords.slice(1, -1).map(function(c) { return c.lat + ',' + c.lon; }).join('|'));
-      return url;
-    }
-
-    async function calculateRoute() {
-      var inputs = Array.from(stopsContainer.querySelectorAll('.stop-input')).filter(function(el) { return el.value.trim().length > 0; });
-      if (!inputs.length) return;
-      document.querySelectorAll('.suggestions').forEach(function(s) { s.classList.remove('show'); });
-      activeRoute = null; tripSummary.style.display = 'block'; tripSummary.textContent = 'Calculating...'; gmapsLink.style.display = 'none';
-      routeMarkers.forEach(function(m) { m.remove(); }); routeMarkers = [];
-      if (map.getLayer('route-line')) map.removeLayer('route-line');
-      if (map.getSource('route')) map.removeSource('route');
-      try {
-        var coords = [];
-        for (var i = 0; i < inputs.length; i++) coords.push(await resolveStop(inputs[i]));
-        coords.forEach(function(pt, idx) {
-          var el = document.createElement('div'); el.className = 'eink-pin'; el.textContent = idx + 1;
-          routeMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([pt.lon, pt.lat]).addTo(map));
-        });
-        if (coords.length === 1) { map.flyTo({ center: [coords[0].lon, coords[0].lat], zoom: 14 }); tripSummary.textContent = '1 stop pinned'; return; }
-        var rData = await (await fetch('https://router.project-osrm.org/route/v1/driving/' + coords.map(function(c) { return c.lon + ',' + c.lat; }).join(';') + '?overview=full&geometries=geojson')).json();
-        if (!rData.routes || !rData.routes.length) throw new Error('No driving route found');
-        var route = rData.routes[0], milesNum = route.distance / 1609.344;
-        var mpg = parseFloat(document.getElementById('mpgInput').value) || 13.4;
-        var range = parseFloat(document.getElementById('rangeInput').value) || 250;
-        var fuelStops = Math.max(0, Math.ceil(milesNum / range) - 1);
-        map.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry: route.geometry } });
-        map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#8B261D', 'line-width': 3.5, 'line-dasharray': [2, 1.5] } });
-        var bounds = new maplibregl.LngLatBounds();
-        route.geometry.coordinates.forEach(function(c) { bounds.extend(c); });
-        map.fitBounds(bounds, { padding: 60 });
-        activeRoute = { miles: milesNum, durationSec: route.duration, gallons: (milesNum / mpg).toFixed(1), fuelStops: fuelStops };
-        updateTripSummary();
-        gmapsLink.href = buildGoogleMapsUrl(coords); gmapsLink.style.display = 'block';
-      } catch (e) { tripSummary.textContent = e.message; }
-    }
-
-    var canvas = document.getElementById('drawCanvas'), ctx = canvas.getContext('2d');
-    var isDrawMode = false, isDrawing = false, heavyLead = false, strokes = [], currentStroke = null;
-    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; if (mapReady) renderStrokes(); }
-    window.addEventListener('resize', resizeCanvas); resizeCanvas();
-    function toggleDraw() {
-      isDrawMode = !isDrawMode; canvas.classList.toggle('active', isDrawMode);
-      document.getElementById('drawBtn').classList.toggle('active-tool', isDrawMode);
-      document.getElementById('clearBtn').classList.toggle('hidden', !isDrawMode);
-      document.getElementById('undoBtn').classList.toggle('hidden', !isDrawMode);
-      document.getElementById('leadBtn').classList.toggle('hidden', !isDrawMode);
-    }
-    function toggleLead() { heavyLead = !heavyLead; var btn = document.getElementById('leadBtn'); btn.textContent = heavyLead ? '4B' : '2H'; btn.classList.toggle('active-tool', heavyLead); }
-    function undoStroke() { strokes.pop(); renderStrokes(); }
-    function clearCanvas() { strokes = []; ctx.clearRect(0, 0, canvas.width, canvas.height); }
-    function drawGraphiteSegment(x0, y0, x1, y1, isHeavy) {
-      var dist = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.floor(dist * (isHeavy ? 1.8 : 1.3)));
-      var spread = isHeavy ? 6.5 : 3.2, dots = isHeavy ? 8 : 5;
-      var rgb = document.body.classList.contains('night') ? '228, 215, 190' : '38, 29, 21';
-      for (var i = 0; i <= steps; i++) {
-        var t = i / steps, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
-        for (var g = 0; g < dots; g++) {
-          ctx.fillStyle = 'rgba(' + rgb + ', ' + (isHeavy ? 0.34 : 0.22) + ')';
-          ctx.fillRect(x + Math.sin(x * 12.9898 + y * 78.233 + g * 4.1) * 0.5 * spread, y + Math.cos(x * 39.3468 + y * 11.135 + g * 7.3) * 0.5 * spread, isHeavy ? 2.0 : 1.3, isHeavy ? 2.0 : 1.3);
-        }
-      }
-    }
-    function renderStrokes() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (!mapReady || !strokes.length) return;
-      for (var s = 0; s < strokes.length; s++) {
-        var stroke = strokes[s]; if (!stroke.pts.length) continue;
-        var isHeavy = stroke.lead === '4B', prev = map.project([stroke.pts[0].lng, stroke.pts[0].lat]);
-        if (stroke.pts.length === 1) { drawGraphiteSegment(prev.x, prev.y, prev.x, prev.y, isHeavy); continue; }
-        for (var i = 1; i < stroke.pts.length; i++) {
-          var curr = map.project([stroke.pts[i].lng, stroke.pts[i].lat]);
-          drawGraphiteSegment(prev.x, prev.y, curr.x, curr.y, isHeavy); prev = curr;
-        }
-      }
-    }
-    map.on('move', renderStrokes);
-    function getTouchLngLat(e) { var rect = canvas.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return map.unproject([t.clientX - rect.left, t.clientY - rect.top]); }
-    canvas.addEventListener('touchstart', function(e) {
-      if (!isDrawMode || !mapReady) return;
-      if (e.touches.length > 1) { isDrawing = false; currentStroke = null; return; }
-      e.preventDefault(); isDrawing = true;
-      var ll = getTouchLngLat(e); currentStroke = { lead: heavyLead ? '4B' : '2H', pts: [{ lng: ll.lng, lat: ll.lat }] };
-      strokes.push(currentStroke); renderStrokes();
-    }, { passive: false });
-    canvas.addEventListener('touchmove', function(e) {
-      if (!isDrawing || !isDrawMode || !currentStroke || !mapReady) return;
-      if (e.touches.length > 1) { isDrawing = false; currentStroke = null; return; }
-      e.preventDefault();
-      var ll = getTouchLngLat(e); currentStroke.pts.push({ lng: ll.lng, lat: ll.lat }); renderStrokes();
-    }, { passive: false });
-    window.addEventListener('touchend', function(e) { if (e.touches.length === 0) { isDrawing = false; currentStroke = null; } });
-  </script>
-</body>
-</html>
+      var list = getHistory().filter(function
