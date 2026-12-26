@@ -33,7 +33,7 @@
       background: radial-gradient(circle at center, rgba(244,240,232,0) 75%, rgba(60,50,40,0.06) 100%);
     }
     body.night #parchmentOverlay {
-      background: radial-gradient(circle at center, rgba(233,166,59,0.02) 48%, rgba(10,8,6,0.52) 100%);
+      background: radial-gradient(circle at center, rgba(233,166,59,0.015) 52%, rgba(10,8,6,0.32) 100%);
     }
 
     #drawCanvas {
@@ -119,6 +119,53 @@
       font-size: 9px; font-weight: 600; letter-spacing: 0.7px; white-space: nowrap;
     }
     body.night .sun-box { background: rgba(26,20,15,0.92); color: #C9A97E; border-color: rgba(168,122,62,0.45); }
+
+    #scaleBox {
+      position: fixed;
+      right: 70px;
+      bottom: 28px;
+      z-index: 4;
+      pointer-events: none;
+      background: rgba(239,235,226,0.92);
+      color: #2E2924;
+      border: 1px solid rgba(46,41,36,0.65);
+      padding: 5px 8px 4px;
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      line-height: 1.25;
+      box-shadow: 1px 1px 0 rgba(46,41,36,0.18);
+    }
+    body.night #scaleBox {
+      background: rgba(27,21,16,0.92);
+      color: #DFD2BA;
+      border-color: #8A6434;
+      box-shadow: none;
+    }
+    .scale-bar-mi {
+      height: 6px;
+      border-left: 1.5px solid currentColor;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      margin-bottom: 2px;
+      min-width: 36px;
+    }
+    .scale-bar-km {
+      height: 4px;
+      border-left: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      opacity: 0.82;
+      margin-top: 2px;
+      min-width: 28px;
+    }
+    .scale-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      white-space: nowrap;
+    }
 
     #turnBanner {
       position: fixed; top: 94px; left: 14px; right: 14px; max-width: 440px; margin: 0 auto;
@@ -448,6 +495,13 @@
     <button id="drawBtn" class="icon-btn" onclick="toggleDraw()">✎</button>
   </div>
 
+  <div id="scaleBox">
+    <div class="scale-bar-mi" id="scaleBarMi"></div>
+    <div class="scale-row"><span id="scaleLabelMi">1 mi</span></div>
+    <div class="scale-bar-km" id="scaleBarKm"></div>
+    <div class="scale-row"><span id="scaleLabelKm">1 km</span></div>
+  </div>
+
   <div class="controls">
     <button id="followBtn" class="icon-btn" title="Follow Mode" onclick="toggleFollow()">➤</button>
     <button class="icon-btn" onclick="geolocate.trigger()">◎</button>
@@ -549,6 +603,50 @@
       el.textContent = (!rise || !set) ? '☀ --:-- · ☾ --:--' : ('☀ ' + formatShortTime(rise) + ' · ☾ ' + formatShortTime(set));
     }
 
+    function niceRoundScale(meters, maxPx, metersPerPx) {
+      var steps = [
+        50, 100, 200, 500,
+        1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000
+      ];
+      var chosen = steps[0];
+      for (var i = 0; i < steps.length; i++) {
+        if (steps[i] / metersPerPx <= maxPx) chosen = steps[i];
+      }
+      return { meters: chosen, px: Math.max(24, Math.round(chosen / metersPerPx)) };
+    }
+
+    function updateScaleBar() {
+      if (!mapReady) return;
+      var center = map.getCenter();
+      var latRad = center.lat * Math.PI / 180;
+      var metersPerPx = (156543.03392 * Math.cos(latRad)) / Math.pow(2, map.getZoom());
+      var maxWidth = Math.min(120, Math.max(64, Math.round(window.innerWidth * 0.22)));
+
+      var miStepsMeters = [
+        152.4, 304.8, 804.672,
+        1609.344, 3218.688, 8046.72, 16093.44, 32186.88,
+        80467.2, 160934.4, 321868.8, 804672
+      ];
+      var miLabels = [
+        '500 ft', '1000 ft', '0.5 mi',
+        '1 mi', '2 mi', '5 mi', '10 mi', '20 mi',
+        '50 mi', '100 mi', '200 mi', '500 mi'
+      ];
+      var miIdx = 0;
+      for (var i = 0; i < miStepsMeters.length; i++) {
+        if (miStepsMeters[i] / metersPerPx <= maxWidth) miIdx = i;
+      }
+      var miPx = Math.max(26, Math.round(miStepsMeters[miIdx] / metersPerPx));
+
+      var kmScale = niceRoundScale(maxWidth * metersPerPx, maxWidth, metersPerPx);
+      var kmLabel = kmScale.meters >= 1000 ? ((kmScale.meters / 1000) + ' km') : (kmScale.meters + ' m');
+
+      document.getElementById('scaleBarMi').style.width = miPx + 'px';
+      document.getElementById('scaleLabelMi').textContent = miLabels[miIdx];
+      document.getElementById('scaleBarKm').style.width = kmScale.px + 'px';
+      document.getElementById('scaleLabelKm').textContent = kmLabel;
+    }
+
     var mapReady = false;
     var hasInitialFix = false;
     var routeFitting = false;
@@ -601,38 +699,54 @@
     function applyMapTheme() {
       if (!mapReady) return;
       var isNight = document.body.classList.contains('night');
+      var zoom = map.getZoom();
       try {
         var layers = map.getStyle().layers || [];
         layers.forEach(function(layer) {
-          var id = layer.id.toLowerCase();
+          var id = (layer.id || '').toLowerCase();
+          var srcLayer = (layer['source-layer'] || '').toLowerCase();
+
           if (layer.type === 'background') {
-            map.setPaintProperty(layer.id, 'background-color', isNight ? '#15110E' : '#F4F0E8');
-          } else if (id.indexOf('water') !== -1 && layer.type === 'fill') {
-            map.setPaintProperty(layer.id, 'fill-color', isNight ? '#10151A' : '#CDD1C6');
-          } else if (id.indexOf('waterway') !== -1 && layer.type === 'line') {
-            map.setPaintProperty(layer.id, 'line-color', isNight ? '#1B252C' : '#BDC1B6');
-          } else if ((id.indexOf('park') !== -1 || id.indexOf('landuse') !== -1 || id.indexOf('wood') !== -1 || id.indexOf('grass') !== -1) && layer.type === 'fill') {
-            map.setPaintProperty(layer.id, 'fill-color', isNight ? '#1A1C16' : '#E5E3D8');
+            map.setPaintProperty(layer.id, 'background-color', isNight ? '#14110E' : '#F4F0E8');
+          } else if (layer.type === 'fill' && (srcLayer === 'water' || id.indexOf('water') !== -1)) {
+            map.setPaintProperty(layer.id, 'fill-color', isNight ? '#0F1418' : '#CDD1C6');
+          } else if (layer.type === 'line' && (srcLayer === 'waterway' || id.indexOf('waterway') !== -1)) {
+            map.setPaintProperty(layer.id, 'line-color', isNight ? '#192228' : '#BDC1B6');
+          } else if (layer.type === 'fill' && (srcLayer === 'building' || id.indexOf('building') !== -1)) {
+            map.setPaintProperty(layer.id, 'fill-color', isNight ? '#1D1814' : '#E6E0D5');
+            map.setPaintProperty(layer.id, 'fill-opacity', isNight ? 0.42 : 0.72);
+          } else if (layer.type === 'fill' && (srcLayer === 'aeroway' || id.indexOf('aeroway') !== -1 || id.indexOf('runway') !== -1)) {
+            map.setPaintProperty(layer.id, 'fill-color', isNight ? '#1D1814' : '#DFDBD2');
+            map.setPaintProperty(layer.id, 'fill-opacity', 0.85);
+          } else if (layer.type === 'line' && (srcLayer === 'aeroway' || id.indexOf('aeroway') !== -1 || id.indexOf('runway') !== -1)) {
+            map.setPaintProperty(layer.id, 'line-color', isNight ? '#2A221B' : '#CFC9BE');
+          } else if (layer.type === 'fill' && (srcLayer === 'park' || srcLayer === 'landcover' || srcLayer === 'landuse' || id.indexOf('park') !== -1 || id.indexOf('landuse') !== -1 || id.indexOf('wood') !== -1 || id.indexOf('grass') !== -1)) {
+            map.setPaintProperty(layer.id, 'fill-color', isNight ? '#171914' : '#E5E3D8');
+            map.setPaintProperty(layer.id, 'fill-opacity', isNight ? 0.65 : 0.85);
           } else if (layer.type === 'line' && (id.indexOf('motorway') !== -1 || id.indexOf('trunk') !== -1)) {
             if (id.indexOf('casing') !== -1) {
-              map.setPaintProperty(layer.id, 'line-color', isNight ? '#0E0B09' : '#D5CFC3');
+              map.setPaintProperty(layer.id, 'line-color', isNight ? '#0D0A08' : '#D5CFC3');
             } else {
-              map.setPaintProperty(layer.id, 'line-color', isNight ? '#A6753C' : '#8E8478');
+              map.setPaintProperty(layer.id, 'line-color', isNight ? '#9E6E36' : '#8E8478');
             }
-          } else if (layer.type === 'line' && (id.indexOf('road') !== -1 || id.indexOf('highway') !== -1 || id.indexOf('street') !== -1 || id.indexOf('primary') !== -1 || id.indexOf('secondary') !== -1)) {
+          } else if (layer.type === 'line' && (srcLayer === 'transportation' || id.indexOf('road') !== -1 || id.indexOf('highway') !== -1 || id.indexOf('street') !== -1 || id.indexOf('primary') !== -1 || id.indexOf('secondary') !== -1)) {
+            var isMinor = id.indexOf('minor') !== -1 || id.indexOf('service') !== -1 || id.indexOf('path') !== -1 || id.indexOf('track') !== -1;
             if (id.indexOf('casing') !== -1) {
-              map.setPaintProperty(layer.id, 'line-color', isNight ? '#120F0C' : '#DFDAD0');
+              map.setPaintProperty(layer.id, 'line-color', isNight ? '#120E0B' : '#DFDAD0');
             } else {
-              map.setPaintProperty(layer.id, 'line-color', isNight ? '#4F4032' : '#BDB6AA');
+              map.setPaintProperty(layer.id, 'line-color', isNight ? (isMinor ? '#2A221B' : '#4A3C2F') : '#BDB6AA');
             }
           } else if (layer.type === 'symbol') {
-            if (id.indexOf('shield') !== -1 || id.indexOf('ref') !== -1) {
-              map.setLayerZoomRange(layer.id, 6, 14.6);
+            var hasIcon = !!(layer.layout && layer.layout['icon-image']);
+            var hasText = !!(layer.layout && layer.layout['text-field']);
+            var isShield = (hasIcon && !hasText) || id.indexOf('shield') !== -1 || id.indexOf('ref') !== -1;
+            if (isShield) {
+              map.setLayoutProperty(layer.id, 'visibility', zoom > 13.2 ? 'none' : 'visible');
             }
-            if (layer.layout && layer.layout['text-field']) {
-              map.setPaintProperty(layer.id, 'text-color', isNight ? '#D4C3A6' : '#4A433B');
-              map.setPaintProperty(layer.id, 'text-halo-color', isNight ? '#15110E' : '#F4F0E8');
-              map.setPaintProperty(layer.id, 'text-halo-width', isNight ? 1.5 : 1.0);
+            if (hasText) {
+              map.setPaintProperty(layer.id, 'text-color', isNight ? '#CBB99B' : '#4A433B');
+              map.setPaintProperty(layer.id, 'text-halo-color', isNight ? '#14110E' : '#F4F0E8');
+              map.setPaintProperty(layer.id, 'text-halo-width', isNight ? 1.4 : 1.0);
             }
           }
         });
@@ -1306,6 +1420,7 @@
       map.resize();
       ensure3DBuildings();
       applyMapTheme();
+      updateScaleBar();
       geolocate.trigger();
       if (getWakeWanted()) requestScreenWake(false);
     });
@@ -1538,7 +1653,8 @@
         }
       }
     }
-    map.on('move', function() { renderStrokes(); updateChevronRotation(); });
+    map.on('move', function() { renderStrokes(); updateChevronRotation(); updateScaleBar(); });
+    map.on('zoomend', function() { applyMapTheme(); updateScaleBar(); });
     function getTouchLngLat(e) { var rect = canvas.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return map.unproject([t.clientX - rect.left, t.clientY - rect.top]); }
     canvas.addEventListener('touchstart', function(e) {
       if (!isDrawMode || !mapReady) return;
