@@ -8,13 +8,15 @@
   <style>
     body, html { margin: 0; padding: 0; height: 100%; background: #F4F2EC; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     #map {
-      width: 100%; height: 100%;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      width: 100vw; height: 100vh;
       filter: grayscale(100%) contrast(1.15) brightness(1.03) sepia(8%);
     }
     #drawCanvas {
       position: fixed;
       top: 0; left: 0;
-      width: 100%; height: 100%;
+      width: 100vw; height: 100vh;
       z-index: 2;
       pointer-events: none;
       touch-action: none;
@@ -32,7 +34,6 @@
     }
     .maplibregl-ctrl-geolocate { display: none !important; }
 
-    /* E-Ink Pin Markers */
     .eink-pin {
       width: 26px; height: 26px;
       background: #1A1A1A; color: #F4F2EC;
@@ -42,7 +43,6 @@
       border-radius: 50%;
     }
 
-    /* Buttons */
     .controls {
       position: fixed; right: 16px; bottom: 32px;
       display: flex; flex-direction: column; gap: 10px; z-index: 4;
@@ -67,7 +67,6 @@
       background: #1A1A1A; color: #F4F2EC;
     }
 
-    /* Route / Address Panel */
     #routePanel {
       position: fixed;
       top: 76px; left: 16px; right: 16px;
@@ -86,88 +85,50 @@
       letter-spacing: 0.5px; margin-bottom: 10px; color: #1A1A1A;
       display: flex; justify-content: space-between; align-items: center;
     }
-    .stop-wrapper {
-      position: relative;
-      margin-bottom: 8px;
-    }
-    .stop-row {
-      display: flex; gap: 6px; align-items: center;
-    }
-    .stop-num {
-      width: 20px; font-weight: 700; font-size: 13px; color: #1A1A1A; text-align: center;
-    }
+    .stop-wrapper { position: relative; margin-bottom: 8px; }
+    .stop-row { display: flex; gap: 6px; align-items: center; }
+    .stop-num { width: 20px; font-weight: 700; font-size: 13px; color: #1A1A1A; text-align: center; }
     .stop-input {
-      flex: 1;
-      min-width: 0;
-      padding: 8px 10px;
-      border: 2px solid #1A1A1A;
-      background: #F4F2EC;
-      color: #1A1A1A;
-      font-size: 14px;
-      border-radius: 0;
-      outline: none;
+      flex: 1; min-width: 0; padding: 8px 10px;
+      border: 2px solid #1A1A1A; background: #F4F2EC; color: #1A1A1A;
+      font-size: 14px; border-radius: 0; outline: none;
     }
     .stop-mini-btn {
       width: 34px; height: 34px;
       background: #F4F2EC; color: #1A1A1A;
       border: 2px solid #1A1A1A;
       font-weight: 700; font-size: 14px;
-      cursor: pointer; border-radius: 0;
-      flex-shrink: 0;
+      cursor: pointer; border-radius: 0; flex-shrink: 0;
     }
-    .stop-mini-btn:active {
-      background: #1A1A1A; color: #F4F2EC;
-    }
+    .stop-mini-btn:active { background: #1A1A1A; color: #F4F2EC; }
 
-    /* Autocomplete Dropdown */
     .suggestions {
-      margin-left: 26px;
-      border: 2px solid #1A1A1A;
-      border-top: none;
-      background: #F4F2EC;
-      display: none;
+      margin-left: 26px; border: 2px solid #1A1A1A; border-top: none;
+      background: #F4F2EC; display: none;
     }
     .suggestions.show { display: block; }
     .suggestion-item {
-      padding: 8px 10px;
-      font-size: 13px;
-      color: #1A1A1A;
-      border-bottom: 1px solid #1A1A1A;
-      cursor: pointer;
+      padding: 8px 10px; font-size: 13px; color: #1A1A1A;
+      border-bottom: 1px solid #1A1A1A; cursor: pointer;
     }
     .suggestion-item:last-child { border-bottom: none; }
-    .suggestion-item:active, .suggestion-item:hover {
-      background: #1A1A1A;
-      color: #F4F2EC;
-    }
+    .suggestion-item:active, .suggestion-item:hover { background: #1A1A1A; color: #F4F2EC; }
     .sug-main { font-weight: 700; }
     .sug-sub { font-size: 11px; opacity: 0.8; }
 
-    .panel-actions {
-      display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;
-    }
+    .panel-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
     .action-btn {
-      flex: 1;
-      padding: 9px 10px;
+      flex: 1; padding: 9px 10px;
       background: #F4F2EC; color: #1A1A1A;
       border: 2px solid #1A1A1A;
       font-size: 13px; font-weight: 700;
-      cursor: pointer; border-radius: 0;
-      text-transform: uppercase;
+      cursor: pointer; border-radius: 0; text-transform: uppercase;
     }
-    .action-btn.primary {
-      background: #1A1A1A; color: #F4F2EC;
-    }
+    .action-btn.primary { background: #1A1A1A; color: #F4F2EC; }
     #tripSummary {
-      margin-top: 10px;
-      padding-top: 8px;
-      border-top: 2px solid #1A1A1A;
-      font-size: 14px;
-      font-weight: 700;
-      color: #1A1A1A;
-      display: none;
+      margin-top: 10px; padding-top: 8px; border-top: 2px solid #1A1A1A;
+      font-size: 14px; font-weight: 700; color: #1A1A1A; display: none;
     }
-
     .hidden { display: none !important; }
     #err {
       position: fixed; top: 10px; left: 78px; right: 10px;
@@ -183,7 +144,7 @@
   <canvas id="drawCanvas"></canvas>
 
   <div class="top-left">
-    <button id="routeToggleBtn" class="icon-btn" title="Addresses & Trip Estimate" onclick="toggleRoutePanel()">☰</button>
+    <button id="routeToggleBtn" class="icon-btn" onclick="toggleRoutePanel()">☰</button>
   </div>
 
   <div id="routePanel">
@@ -221,17 +182,18 @@
     window.onerror = (m, s, l) => showErr('JS Error line ' + l + ': ' + m);
 
     let userCoords = null;
+    let is3D = false;
 
     const map = new maplibregl.Map({
       container: 'map',
       style: 'https://tiles.openfreemap.org/styles/positron',
-      center: [-98.5795, 39.8283],
-      zoom: 3,
+      center: [-71.0023, 42.2529],
+      zoom: 12,
       attributionControl: false
     });
 
     map.on('error', (e) => {
-      if (e && e.error && e.error.message) showErr('Map Error: ' + e.error.message);
+      if (e && e.error && e.error.message) showErr('Map: ' + e.error.message);
     });
 
     const geolocate = new maplibregl.GeolocateControl({
@@ -247,50 +209,52 @@
 
     map.addControl(geolocate);
 
-    let is3D = false;
-
     map.on('load', () => {
+      map.resize();
+      geolocate.trigger();
+    });
+
+    function ensure3DBuildings() {
+      if (map.getLayer('3d-buildings')) return true;
       const style = map.getStyle();
       const vectorSource = style && style.sources
         ? Object.keys(style.sources).find(k => style.sources[k].type === 'vector')
         : null;
-
-      if (vectorSource && !map.getLayer('3d-buildings')) {
-        const layers = style.layers || [];
-        let labelLayerId;
-        for (let i = 0; i < layers.length; i++) {
-          if (layers[i].type === 'symbol' && layers[i].layout && layers[i].layout['text-field']) {
-            labelLayerId = layers[i].id;
-            break;
-          }
+      if (!vectorSource) return false;
+      const layers = style.layers || [];
+      let labelLayerId;
+      for (let i = 0; i < layers.length; i++) {
+        if (layers[i].type === 'symbol' && layers[i].layout && layers[i].layout['text-field']) {
+          labelLayerId = layers[i].id;
+          break;
         }
-        map.addLayer(
-          {
-            id: '3d-buildings',
-            source: vectorSource,
-            'source-layer': 'building',
-            type: 'fill-extrusion',
-            minzoom: 14,
-            layout: { visibility: 'none' },
-            paint: {
-              'fill-extrusion-color': '#DCDAD3',
-              'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 10],
-              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0],
-              'fill-extrusion-opacity': 0.92
-            }
-          },
-          labelLayerId
-        );
       }
-
-      geolocate.trigger();
-    });
+      map.addLayer(
+        {
+          id: '3d-buildings',
+          source: vectorSource,
+          'source-layer': 'building',
+          type: 'fill-extrusion',
+          minzoom: 14,
+          paint: {
+            'fill-extrusion-color': '#DCDAD3',
+            'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 10],
+            'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0],
+            'fill-extrusion-opacity': 0.92
+          }
+        },
+        labelLayerId
+      );
+      return true;
+    }
 
     function toggle3D() {
       is3D = !is3D;
       document.getElementById('btn3d').classList.toggle('active-tool', is3D);
-      if (map.getLayer('3d-buildings')) {
-        map.setLayoutProperty('3d-buildings', 'visibility', is3D ? 'visible' : 'none');
+      if (is3D && ensure3DBuildings()) {
+        map.setLayoutProperty('3d-buildings', 'visibility', 'visible');
+      } else if (map.getLayer('3d-buildings')) {
+        map.setLayoutProperty('3d-buildings', 'visibility', 'none');
       }
       map.easeTo({
         pitch: is3D ? 60 : 0,
@@ -311,18 +275,17 @@
       btn.classList.toggle('active-tool', isOpen);
     }
 
-    function addStop(value = '', showGpsBtn = false) {
+    function addStop(value, showGpsBtn) {
       const wrapper = document.createElement('div');
       wrapper.className = 'stop-wrapper';
-      wrapper.innerHTML = `
-        <div class="stop-row">
-          <div class="stop-num"></div>
-          <input class="stop-input" type="text" placeholder="Place name or address..." value="${value}" autocomplete="off" />
-          ${showGpsBtn ? `<button class="stop-mini-btn" title="Use My GPS Location" onclick="useMyLocation(this)">◎</button>` : ''}
-          <button class="stop-mini-btn" title="Remove stop" onclick="removeStop(this)">×</button>
-        </div>
-        <div class="suggestions"></div>
-      `;
+      wrapper.innerHTML =
+        '<div class="stop-row">' +
+          '<div class="stop-num"></div>' +
+          '<input class="stop-input" type="text" placeholder="Place name or address..." value="' + (value || '') + '" autocomplete="off" />' +
+          (showGpsBtn ? '<button class="stop-mini-btn" onclick="useMyLocation(this)">◎</button>' : '') +
+          '<button class="stop-mini-btn" onclick="removeStop(this)">×</button>' +
+        '</div>' +
+        '<div class="suggestions"></div>';
 
       const input = wrapper.querySelector('.stop-input');
       const sugBox = wrapper.querySelector('.suggestions');
@@ -350,31 +313,27 @@
         const center = userCoords || map.getCenter();
         const lon = center.lon !== undefined ? center.lon : center.lng;
         const lat = center.lat;
-        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=4&lat=${lat}&lon=${lon}`;
-        const res = await fetch(url);
+        const res = await fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(query) + '&limit=4&lat=' + lat + '&lon=' + lon);
         const data = await res.json();
-
         sugBox.innerHTML = '';
         if (!data.features || data.features.length === 0) {
           sugBox.classList.remove('show');
           return;
         }
-
         data.features.forEach(feat => {
           const p = feat.properties;
-          const [fLon, fLat] = feat.geometry.coordinates;
+          const coords = feat.geometry.coordinates;
           const name = p.name || p.street || query;
           const parts = [p.housenumber, p.street, p.city, p.state, p.postcode].filter(Boolean);
           const sub = parts.join(', ');
-          const fullLabel = sub && sub !== name ? `${name}, ${sub}` : name;
-
+          const fullLabel = sub && sub !== name ? name + ', ' + sub : name;
           const item = document.createElement('div');
           item.className = 'suggestion-item';
-          item.innerHTML = `<div class="sug-main">${name}</div>${sub ? `<div class="sug-sub">${sub}</div>` : ''}`;
+          item.innerHTML = '<div class="sug-main">' + name + '</div>' + (sub ? '<div class="sug-sub">' + sub + '</div>' : '');
           item.onclick = () => {
             input.value = fullLabel;
-            input.dataset.lon = fLon;
-            input.dataset.lat = fLat;
+            input.dataset.lon = coords[0];
+            input.dataset.lat = coords[1];
             sugBox.classList.remove('show');
           };
           sugBox.appendChild(item);
@@ -430,40 +389,35 @@
       const center = userCoords || map.getCenter();
       const lon = center.lon !== undefined ? center.lon : center.lng;
       const lat = center.lat;
-
-      const pRes = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1&lat=${lat}&lon=${lon}`);
+      const pRes = await fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(query) + '&limit=1&lat=' + lat + '&lon=' + lon);
       const pData = await pRes.json();
       if (pData.features && pData.features.length > 0) {
-        const [fLon, fLat] = pData.features[0].geometry.coordinates;
-        return { lon: fLon, lat: fLat };
+        const c = pData.features[0].geometry.coordinates;
+        return { lon: c[0], lat: c[1] };
       }
-
-      const nRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+      const nRes = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(query));
       const nData = await nRes.json();
       if (nData && nData.length > 0) {
         return { lon: parseFloat(nData[0].lon), lat: parseFloat(nData[0].lat) };
       }
-      throw new Error(`Not found: "${query}"`);
+      throw new Error('Not found: ' + query);
     }
 
     function formatDuration(seconds) {
       const totalMins = Math.round(seconds / 60);
       const hrs = Math.floor(totalMins / 60);
       const mins = totalMins % 60;
-      return hrs > 0 ? `${hrs} hr ${mins} min` : `${mins} min`;
+      return hrs > 0 ? hrs + ' hr ' + mins + ' min' : mins + ' min';
     }
 
     async function calculateRoute() {
       const inputs = Array.from(stopsContainer.querySelectorAll('.stop-input'))
         .filter(el => el.value.trim().length > 0);
-
       if (inputs.length === 0) {
         showErr('Enter at least one place or address');
         return;
       }
-
       document.querySelectorAll('.suggestions').forEach(s => s.classList.remove('show'));
-
       tripSummary.style.display = 'block';
       tripSummary.textContent = 'Calculating...';
 
@@ -475,64 +429,44 @@
       try {
         const coords = [];
         for (const inp of inputs) {
-          const pt = await resolveStop(inp);
-          coords.push(pt);
+          coords.push(await resolveStop(inp));
         }
-
         coords.forEach((pt, idx) => {
           const el = document.createElement('div');
           el.className = 'eink-pin';
           el.textContent = idx + 1;
-          const marker = new maplibregl.Marker({ element: el })
-            .setLngLat([pt.lon, pt.lat])
-            .addTo(map);
-          routeMarkers.push(marker);
+          routeMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([pt.lon, pt.lat]).addTo(map));
         });
-
         if (coords.length === 1) {
           map.flyTo({ center: [coords[0].lon, coords[0].lat], zoom: 14 });
           tripSummary.textContent = '1 stop pinned on map';
           return;
         }
-
-        const coordString = coords.map(c => `${c.lon},${c.lat}`).join(';');
-        const routeUrl = `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
-        const routeRes = await fetch(routeUrl);
+        const coordString = coords.map(c => c.lon + ',' + c.lat).join(';');
+        const routeRes = await fetch('https://router.project-osrm.org/route/v1/driving/' + coordString + '?overview=full&geometries=geojson');
         const routeData = await routeRes.json();
-
         if (!routeData.routes || routeData.routes.length === 0) {
-          throw new Error('No driving route found between those stops');
+          throw new Error('No driving route found');
         }
-
         const route = routeData.routes[0];
         const miles = (route.distance / 1609.344).toFixed(1);
         const duration = formatDuration(route.duration);
 
         map.addSource('route', {
           type: 'geojson',
-          data: {
-            type: 'Feature',
-            geometry: route.geometry
-          }
+          data: { type: 'Feature', geometry: route.geometry }
         });
-
         map.addLayer({
           id: 'route-line',
           type: 'line',
           source: 'route',
           layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: {
-            'line-color': '#1A1A1A',
-            'line-width': 4,
-            'line-dasharray': [2, 1.5]
-          }
+          paint: { 'line-color': '#1A1A1A', 'line-width': 4, 'line-dasharray': [2, 1.5] }
         });
-
         const bounds = new maplibregl.LngLatBounds();
         route.geometry.coordinates.forEach(c => bounds.extend(c));
         map.fitBounds(bounds, { padding: 60 });
-
-        tripSummary.textContent = `Total: ${duration}  ·  ${miles} mi`;
+        tripSummary.textContent = 'Total: ' + duration + '  ·  ' + miles + ' mi';
       } catch (e) {
         tripSummary.textContent = e.message;
       }
@@ -568,7 +502,7 @@
         const x = x0 + (x1 - x0) * t;
         const y = y0 + (y1 - y0) * t;
         for (let g = 0; g < 6; g++) {
-          ctx.fillStyle = `rgba(26, 26, 26, ${Math.random() * 0.28 + 0.12})`;
+          ctx.fillStyle = 'rgba(26, 26, 26, ' + (Math.random() * 0.28 + 0.12) + ')';
           ctx.fillRect(x + (Math.random() - 0.5) * 3.8, y + (Math.random() - 0.5) * 3.8, Math.random() * 1.6 + 0.5, Math.random() * 1.6 + 0.5);
         }
       }
@@ -605,4 +539,9 @@
       lastX = p.x; lastY = p.y;
     }, { passive: false });
 
-    window.add
+    window.addEventListener('touchend', (e) => {
+      if (e.touches.length === 0) isDrawing = false;
+    });
+  </script>
+</body>
+</html>
