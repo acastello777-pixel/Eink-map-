@@ -100,7 +100,6 @@
     }
     body.night .speed-box { background: #1B1815; color: #E4DDD2; border-color: #E4DDD2; box-shadow: none; }
 
-    /* Clean, low-clutter turn-by-turn banner */
     #turnBanner {
       position: fixed;
       top: 70px;
@@ -365,7 +364,6 @@
     var is3D = false;
     var isFollowing = false;
 
-    // Turn-by-turn state
     var routeSteps = [];
     var stepIndex = 0;
     var voiceEnabled = false;
@@ -442,9 +440,9 @@
         (leg.steps || []).forEach(function(s) {
           var loc = s.maneuver && s.maneuver.location;
           if (!loc || loc.length < 2) return;
+          if (s.maneuver.type === 'depart') return;
           var road = (s.ref && s.name && s.name.indexOf(s.ref) === -1) ? (s.ref + ' · ' + s.name) : (s.ref || s.name || '');
           var meta = maneuverMeta(s.maneuver, road);
-          if (s.maneuver.type === 'depart' && !road) return;
           out.push({
             lon: loc[0],
             lat: loc[1],
@@ -465,11 +463,12 @@
         return;
       }
 
-      // Advance once within ~65ft of the current maneuver point
       while (stepIndex < routeSteps.length - 1) {
         var cur = routeSteps[stepIndex];
-        var d = haversineMeters(userCoords.lon, userCoords.lat, cur.lon, cur.lat);
-        if (d < 20) stepIndex++;
+        var nxt = routeSteps[stepIndex + 1];
+        var dCur = haversineMeters(userCoords.lon, userCoords.lat, cur.lon, cur.lat);
+        var dNxt = haversineMeters(userCoords.lon, userCoords.lat, nxt.lon, nxt.lat);
+        if (dCur < 35 || (dCur > 120 && dNxt + 60 < dCur)) stepIndex++;
         else break;
       }
 
