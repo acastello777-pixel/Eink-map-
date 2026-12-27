@@ -705,8 +705,7 @@
     var FS_KEY = 'eink_always_fs_v1';
 
     function isStandaloneApp() {
-      return window.matchMedia('(display-mode: fullscreen)').matches ||
-             window.matchMedia('(display-mode: standalone)').matches ||
+      return window.matchMedia('(display-mode: standalone)').matches ||
              navigator.standalone === true;
     }
     function getAlwaysFs() {
