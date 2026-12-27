@@ -1,33 +1,173 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#F4F0E8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
-  <title>E-Ink Map</title>
+  <title>Castle Maps</title>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
   <style>
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
+      margin: 0; padding: 0; width: 100%; height: 100dvh;
       overflow: hidden;
       background: #F4F0E8; color: #2E2924;
       font-family: "EB Garamond", Georgia, "Times New Roman", serif;
     }
     body.night { background: #14110E; color: #E8DEC8; }
 
+    /* ---- Castle Maps Launch Overlay ---- */
+    #splashScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #F7F4EE 0%, #EFEBE2 65%, #E5DFD2 100%);
+      color: #2E2924;
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.75s ease;
+    }
+    body.night #splashScreen {
+      background: radial-gradient(circle at center, #1C1611 0%, #14110E 65%, #0C0907 100%);
+      color: #E8DEC8;
+    }
+    #splashScreen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-frame {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 34px 24px;
+      border: 1px solid rgba(46, 41, 36, 0.22);
+      outline: 1px solid rgba(46, 41, 36, 0.14);
+      outline-offset: -5px;
+    }
+    body.night .splash-frame {
+      border-color: rgba(233, 166, 59, 0.28);
+      outline-color: rgba(233, 166, 59, 0.16);
+    }
+    .splash-compass {
+      width: 68px;
+      height: 68px;
+      margin-bottom: 14px;
+      overflow: visible;
+    }
+    .splash-ring {
+      fill: none;
+      stroke: #2E2924;
+      stroke-width: 1.2;
+      stroke-dasharray: 180;
+      stroke-dashoffset: 180;
+      animation: splashDraw 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    body.night .splash-ring { stroke: #C9A97E; }
+    .splash-needle-n {
+      fill: #8E352D;
+      opacity: 0;
+      transform-origin: 32px 32px;
+      animation: splashNeedle 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+    }
+    body.night .splash-needle-n { fill: #E9A63B; }
+    .splash-needle-s {
+      fill: #2E2924;
+      opacity: 0;
+      transform-origin: 32px 32px;
+      animation: splashNeedle 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+    }
+    body.night .splash-needle-s { fill: #7D6344; }
+    .splash-tick {
+      stroke: #2E2924;
+      stroke-width: 1.1;
+      opacity: 0;
+      animation: splashFade 0.5s ease 0.45s forwards;
+    }
+    body.night .splash-tick { stroke: #C9A97E; }
+    .splash-title {
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.36em;
+      padding-left: 0.36em; /* visually centers tracked text */
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translateY(6px);
+      animation: splashTitleIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
+    }
+    .splash-rule-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      margin: 10px 0 8px;
+    }
+    .splash-rule {
+      flex: 1;
+      height: 1px;
+      background: #8E352D;
+      opacity: 0.65;
+      transform: scaleX(0);
+      animation: splashLine 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+    }
+    .splash-rule.left { transform-origin: right center; }
+    .splash-rule.right { transform-origin: left center; }
+    body.night .splash-rule { background: #E9A63B; }
+    .splash-diamond {
+      width: 5px;
+      height: 5px;
+      background: #8E352D;
+      transform: rotate(45deg) scale(0);
+      animation: splashPop 0.4s ease 0.55s forwards;
+    }
+    body.night .splash-diamond { background: #E9A63B; }
+    .splash-sub {
+      font-family: "EB Garamond", Georgia, serif;
+      font-style: italic;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      opacity: 0;
+      animation: splashFade 0.7s ease 0.7s forwards;
+    }
+    @keyframes splashDraw {
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes splashNeedle {
+      0% { opacity: 0; transform: rotate(-18deg) scale(0.85); }
+      100% { opacity: 1; transform: rotate(0deg) scale(1); }
+    }
+    @keyframes splashTitleIn {
+      to { opacity: 1; transform: translateY(0); letter-spacing: 0.24em; padding-left: 0.24em; }
+    }
+    @keyframes splashLine {
+      to { transform: scaleX(1); }
+    }
+    @keyframes splashPop {
+      to { transform: rotate(45deg) scale(1); }
+    }
+    @keyframes splashFade {
+      to { opacity: 0.78; }
+    }
+
     #map {
-      position: absolute;
+      position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
-      width: 100%; height: 100%;
+      width: 100%; height: 100dvh;
       filter: sepia(12%) saturate(0.75) contrast(1.02) brightness(1.0);
     }
     body.night #map { filter: none; }
 
     #parchmentOverlay {
       position: fixed;
-      top: 0; left: 0; width: 100%; height: 100%;
+      top: 0; left: 0; width: 100%; height: 100dvh;
       z-index: 1;
       pointer-events: none;
       background: radial-gradient(circle at center, rgba(244,240,232,0) 75%, rgba(60,50,40,0.06) 100%);
@@ -38,7 +178,7 @@
 
     #drawCanvas {
       position: fixed; top: 0; left: 0;
-      width: 100%; height: 100%;
+      width: 100%; height: 100dvh;
       z-index: 2; pointer-events: none; touch-action: none;
     }
     #drawCanvas.active { pointer-events: auto; }
@@ -94,8 +234,8 @@
     }
     .poi-pin.selected { background: #2E2924; transform: scale(1.25); z-index: 5; }
 
-    .top-left { position: fixed; left: 14px; top: 14px; display: flex; gap: 6px; z-index: 10; }
-    .top-right { position: fixed; right: 14px; top: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; z-index: 10; }
+    .top-left { position: fixed; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); display: flex; gap: 6px; z-index: 10; }
+    .top-right { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; z-index: 10; }
     .speed-box {
       background: #EFEBE2; color: #2E2924; border: 1px solid #2E2924;
       padding: 6px 12px; font-family: "Cinzel", Georgia, serif;
@@ -123,7 +263,7 @@
     #scaleBox {
       position: fixed;
       right: 70px;
-      bottom: 28px;
+      bottom: max(28px, env(safe-area-inset-bottom));
       z-index: 4;
       pointer-events: none;
       background: rgba(239,235,226,0.92);
@@ -207,8 +347,8 @@
     }
     body.night .leg-progress-fill { background: #E9A63B; }
 
-    .controls { position: fixed; right: 14px; bottom: 28px; display: flex; flex-direction: column; gap: 8px; z-index: 4; }
-    .draw-controls { position: fixed; left: 14px; bottom: 28px; display: flex; flex-direction: column; gap: 8px; z-index: 4; }
+    .controls { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; z-index: 4; }
+    .draw-controls { position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; z-index: 4; }
 
     button.icon-btn {
       position: relative; width: 46px; height: 46px;
@@ -407,6 +547,27 @@
   </style>
 </head>
 <body>
+  <div id="splashScreen" onclick="dismissSplash(true)">
+    <div class="splash-frame">
+      <svg class="splash-compass" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="splash-ring" cx="32" cy="32" r="27"></circle>
+        <line class="splash-tick" x1="32" y1="2" x2="32" y2="9"></line>
+        <line class="splash-tick" x1="32" y1="55" x2="32" y2="62"></line>
+        <line class="splash-tick" x1="2" y1="32" x2="9" y2="32"></line>
+        <line class="splash-tick" x1="55" y1="32" x2="62" y2="32"></line>
+        <polygon class="splash-needle-n" points="32,10 38,32 32,29 26,32"></polygon>
+        <polygon class="splash-needle-s" points="32,54 38,32 32,35 26,32"></polygon>
+      </svg>
+      <div class="splash-title">Castle Maps</div>
+      <div class="splash-rule-wrap">
+        <div class="splash-rule left"></div>
+        <div class="splash-diamond"></div>
+        <div class="splash-rule right"></div>
+      </div>
+      <div class="splash-sub">Cartography &amp; Navigation</div>
+    </div>
+  </div>
+
   <div id="map"></div>
   <div id="parchmentOverlay"></div>
   <div id="fixedCenterDot" class="nav-chevron-wrap"></div>
@@ -419,7 +580,7 @@
     <button id="wakeBtn" class="icon-btn" title="Keep Screen Awake" onclick="toggleWakeLock()">
       <span id="wakeDot" class="wake-dot"></span>☀<span id="wakeTag" class="btn-tag"></span>
     </button>
-    <button id="fsBtn" class="icon-btn" title="Full Screen" onclick="toggleFullScreen()">⛶</button>
+    <button id="fsBtn" class="icon-btn" title="Always Full Screen" onclick="toggleFullScreen()">⛶<span id="fsTag" class="btn-tag"></span></button>
   </div>
 
   <div class="top-right">
@@ -508,6 +669,26 @@
   </div>
 
   <script>
+    var splashStartMs = Date.now();
+    var splashDismissed = false;
+    function dismissSplash(immediate) {
+      if (splashDismissed) return;
+      var el = document.getElementById('splashScreen');
+      if (!el) return;
+      var elapsed = Date.now() - splashStartMs;
+      var minShowMs = 1750;
+      var delay = immediate ? 0 : Math.max(0, minShowMs - elapsed);
+      setTimeout(function() {
+        if (splashDismissed) return;
+        splashDismissed = true;
+        el.classList.add('hide');
+        setTimeout(function() {
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        }, 800);
+      }, delay);
+    }
+    setTimeout(function() { dismissSplash(true); }, 4200);
+
     var errTimer = null;
     function showErr(msg) {
       var el = document.getElementById('err');
@@ -521,6 +702,65 @@
     var LAST_LOC_KEY = 'eink_last_coords_v1';
     var TRIP_STATE_KEY = 'eink_trip_state_v1';
     var THEME_KEY = 'eink_theme_mode_v1'; // 'auto' | 'night' | 'day'
+    var FS_KEY = 'eink_always_fs_v1';
+
+    function isStandaloneApp() {
+      return window.matchMedia('(display-mode: fullscreen)').matches ||
+             window.matchMedia('(display-mode: standalone)').matches ||
+             navigator.standalone === true;
+    }
+    function getAlwaysFs() {
+      try { var v = localStorage.getItem(FS_KEY); return v === null ? true : v === '1'; } catch (e) { return true; }
+    }
+    function setAlwaysFs(v) {
+      try { localStorage.setItem(FS_KEY, v ? '1' : '0'); } catch (e) {}
+    }
+    function syncFsUi() {
+      var active = !!(document.fullscreenElement || document.webkitFullscreenElement || isStandaloneApp());
+      var tag = document.getElementById('fsTag');
+      document.getElementById('fsBtn').classList.toggle('active-tool', active || getAlwaysFs());
+      if (tag) tag.textContent = isStandaloneApp() ? 'APP' : (getAlwaysFs() ? 'ON' : '');
+    }
+    async function requestFsSilent() {
+      if (isStandaloneApp() || document.fullscreenElement || document.webkitFullscreenElement) {
+        syncFsUi();
+        return;
+      }
+      var doc = document.documentElement;
+      try {
+        if (doc.requestFullscreen) await doc.requestFullscreen({ navigationUI: 'hide' });
+        else if (doc.webkitRequestFullscreen) doc.webkitRequestFullscreen();
+      } catch (e) {}
+      syncFsUi();
+    }
+    async function toggleFullScreen() {
+      if (isStandaloneApp()) {
+        showErr('Already in fullscreen app mode');
+        return;
+      }
+      var isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (isFs) {
+        setAlwaysFs(false);
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        showErr('Always-fullscreen OFF');
+      } else {
+        setAlwaysFs(true);
+        await requestFsSilent();
+        showErr('Always-fullscreen ON');
+      }
+      syncFsUi();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      syncFsUi();
+      if (mapReady) { map.resize(); resizeCanvas(); }
+    });
+    document.addEventListener('pointerdown', function() {
+      if (getAlwaysFs() && !isStandaloneApp() && !document.fullscreenElement && !document.webkitFullscreenElement) {
+        requestFsSilent();
+      }
+    }, { passive: true });
+    syncFsUi();
 
     function getLastCoords() {
       try {
@@ -647,6 +887,9 @@
       checkAutoNight();
       showErr('Theme: ' + next.toUpperCase());
     }
+
+    // Apply initial theme immediately so splash screen matches day/night
+    checkAutoNight();
 
     function niceRoundScale(meters, maxPx, metersPerPx) {
       var steps = [
@@ -1180,20 +1423,6 @@
       calculateRoute();
     }
 
-    function toggleFullScreen() {
-      var doc = document.documentElement;
-      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-        if (doc.requestFullscreen) doc.requestFullscreen().catch(function() { showErr('Fullscreen unavailable'); });
-        else if (doc.webkitRequestFullscreen) doc.webkitRequestFullscreen();
-      } else {
-        if (document.exitFullscreen) document.exitFullscreen();
-        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-      }
-    }
-    document.addEventListener('fullscreenchange', function() {
-      document.getElementById('fsBtn').classList.toggle('active-tool', !!document.fullscreenElement);
-    });
-
     var wakeLock = null;
     var WAKE_KEY = 'eink_wake_wanted_v1';
     function getWakeWanted() { try { return localStorage.getItem(WAKE_KEY) === '1'; } catch (e) { return false; } }
@@ -1237,7 +1466,10 @@
     }
 
     document.addEventListener('visibilitychange', function() {
-      if (document.visibilityState === 'visible' && getWakeWanted() && !wakeLock) requestScreenWake(false);
+      if (document.visibilityState === 'visible') {
+        if (getWakeWanted() && !wakeLock) requestScreenWake(false);
+        if (getAlwaysFs()) requestFsSilent();
+      }
     });
 
     var initialCenter = getLastCoords();
@@ -1464,6 +1696,7 @@
       updateScaleBar();
       geolocate.trigger();
       if (getWakeWanted()) requestScreenWake(false);
+      dismissSplash(false);
     });
 
     var HISTORY_KEY = 'eink_map_history_v1';
